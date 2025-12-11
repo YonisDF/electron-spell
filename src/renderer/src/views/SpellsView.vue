@@ -217,9 +217,9 @@ onMounted(() => {
 /* TOOLBAR / NAVBAR */
 .spells-toolbar {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1.5rem;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 2rem;
   padding: 0.75rem 1rem;
   border-radius: 0.75rem;
   background: rgba(12, 8, 4, 0.8);
@@ -249,7 +249,7 @@ onMounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  justify-content: flex-end;
+  margin-left: 5rem;
 }
 
 .field {
