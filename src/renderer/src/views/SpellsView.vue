@@ -155,35 +155,44 @@ onMounted(() => {
             </span>
           </div>
         </header>
-        <p class="spell-description">
-          {{ spell.description }}
-        </p>
-        <footer class="spell-footer">
-          <span class="spell-detail"> <strong>Incantation :</strong> {{ spell.castingTime }} </span>
-          <span class="spell-detail"> <strong>Portée :</strong> {{ spell.range }} </span>
-          <span class="spell-detail">
-            <strong>Composantes :</strong>
-            {{ spell.spellComponents.verbal ? 'V ' : '' }}
-            {{ spell.spellComponents.somatic ? 'S ' : '' }}
+        <span class="spell-detail"> <strong>Incantation :</strong> {{ spell.castingTime }} </span>
+        <span class="spell-detail"> <strong>Portée :</strong> {{ spell.range }} </span>
+        <span class="spell-detail">
+          <strong>Composantes :</strong>
+          {{ spell.spellComponents.verbal ? 'V ' : '' }}
+          {{ spell.spellComponents.somatic ? 'S ' : '' }}
 
-            <span v-if="spell.spellComponents.material">
-              M ({{ spell.spellComponents.material }})
-            </span>
+          <span v-if="spell.spellComponents.material">
+            M ({{ spell.spellComponents.material }})
           </span>
-          <span class="spell-detail"> <strong>Durée :</strong> {{ spell.duration }} </span>
-          <span class="spell-detail">
-            <strong>Classes :</strong>
-            {{ spell.classes.join(', ') }}
-          </span>
-          <span class="spell-detail">
-            <strong>Propriétés :</strong>
-            <template v-if="spell.concentration || spell.ritual">
-              <span v-if="spell.concentration">Concentration</span>
-              <span v-if="spell.concentration && spell.ritual"> · </span>
-              <span v-if="spell.ritual">Rituel</span>
-            </template>
-            <span v-else>Aucune</span>
-          </span>
+        </span>
+        <span class="spell-detail"> <strong>Durée :</strong> {{ spell.duration }} </span>
+        <span class="spell-detail">
+          <strong>Classes :</strong>
+          {{ spell.classes.join(', ') }}
+        </span>
+        <span class="spell-detail">
+          <div class="spell-properties">
+            <div class="prop-line">
+              <strong>Concentration :</strong>
+              <span :class="spell.concentration ? 'prop-yes' : 'prop-no'">
+                {{ spell.concentration ? '✔' : '✘' }}
+              </span>
+            </div>
+
+            <div class="prop-line">
+              <strong>Rituel :</strong>
+              <span :class="spell.ritual ? 'prop-yes' : 'prop-no'">
+                {{ spell.ritual ? '✔' : '✘' }}
+              </span>
+            </div>
+          </div>
+        </span>
+
+        <footer class="spell-footer">
+          <p class="spell-description">
+            {{ spell.description }}
+          </p>
         </footer>
       </article>
 
@@ -374,5 +383,30 @@ onMounted(() => {
 
 .checkbox--small span {
   font-size: 0.85rem;
+}
+
+.spell-properties {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.prop-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.prop-yes {
+  color: #7ed957;
+  font-weight: bold;
+  font-size: 1rem;
+}
+
+.prop-no {
+  color: #d9534f;
+  font-weight: bold;
+  font-size: 1rem;
 }
 </style>

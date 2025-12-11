@@ -30,6 +30,11 @@ const api = {
 if (process.contextIsolated) {
   contextBridge.exposeInMainWorld('electron', electronApi)
   contextBridge.exposeInMainWorld('api', api)
+  contextBridge.exposeInMainWorld('winControls', {
+    minimize: () => ipcRenderer.send('window:minimize'),
+    maximize: () => ipcRenderer.send('window:maximize'),
+    close: () => ipcRenderer.send('window:close')
+  })
 } else {
   // @ts-expect-error electron
   window.electron = electronApi

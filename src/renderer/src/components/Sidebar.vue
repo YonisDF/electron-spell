@@ -50,7 +50,7 @@ function go(path: string): void {
   display: flex;
   flex-direction: column;
   width: 260px;
-  min-height: 100vh;
+  height: 100%;
   padding: 1.5rem 1.25rem;
   box-sizing: border-box;
   background: #15110c;

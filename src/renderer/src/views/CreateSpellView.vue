@@ -131,32 +131,35 @@ async function handleSubmit(): Promise<void> {
         <!-- Ligne 2 : incantation, portée, durée -->
         <div class="form-row">
           <label class="field">
-            <span class="field-label">Temps d'incantation</span>
+            <span class="field-label">Temps d'incantation *</span>
             <input
               v-model="form.castingTime"
               type="text"
               class="field-input"
               placeholder="1 action, 1 action bonus..."
+              required
             />
           </label>
 
           <label class="field">
-            <span class="field-label">Portée</span>
+            <span class="field-label">Portée *</span>
             <input
               v-model="form.range"
               type="text"
               class="field-input"
               placeholder="18 m, contact..."
+              required
             />
           </label>
 
           <label class="field">
-            <span class="field-label">Durée</span>
+            <span class="field-label">Durée *</span>
             <input
               v-model="form.duration"
               type="text"
               class="field-input"
               placeholder="Instantanée, concentration 1 min..."
+              required
             />
           </label>
         </div>
@@ -206,7 +209,7 @@ async function handleSubmit(): Promise<void> {
         <!-- Ligne 4 : classes -->
         <div class="form-row">
           <label class="field field--wide">
-            <span class="field-label">Classes</span>
+            <span class="field-label">Classes *</span>
 
             <div class="class-choices">
               <label
@@ -215,7 +218,7 @@ async function handleSubmit(): Promise<void> {
                 class="class-pill"
                 :class="{ 'class-pill--selected': form.classes.includes(cls) }"
               >
-                <input v-model="form.classes" type="checkbox" :value="cls" />
+                <input v-model="form.classes" type="checkbox" :value="cls" required />
                 <span>{{ cls }}</span>
               </label>
             </div>
