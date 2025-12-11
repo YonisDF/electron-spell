@@ -38,6 +38,6 @@ if (process.contextIsolated) {
 } else {
   // @ts-expect-error electron
   window.electron = electronApi
-  // @ts-expect-error api
+  // @ts-ignore api
   window.api = api
 }

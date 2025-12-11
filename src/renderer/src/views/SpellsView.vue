@@ -14,6 +14,15 @@ const classFilter = ref<Class[]>([])
 const concentrationFilter = ref(false)
 const ritualFilter = ref(false)
 
+const resetFilters = (): void => {
+  searchQuery.value = ''
+  levelFilter.value = []
+  schoolFilter.value = []
+  classFilter.value = []
+  concentrationFilter.value = false
+  ritualFilter.value = false
+}
+
 const spells = computed(() => spellStore.spells)
 
 const levels = computed(() => {
@@ -140,6 +149,8 @@ onMounted(() => {
             placeholder="Nom ou description..."
           />
         </label>
+
+        <button type="button" class="reset-btn" @click="resetFilters">Réinitialiser</button>
       </div>
     </header>
 
@@ -178,10 +189,7 @@ onMounted(() => {
               <span :class="spell.concentration ? 'prop-yes' : 'prop-no'">
                 {{ spell.concentration ? '✔' : '✘' }}
               </span>
-            </div>
-
-            <div class="prop-line">
-              <strong>Rituel :</strong>
+              <strong style="margin-left: 8rem">Rituel :</strong>
               <span :class="spell.ritual ? 'prop-yes' : 'prop-no'">
                 {{ spell.ritual ? '✔' : '✘' }}
               </span>
@@ -196,10 +204,14 @@ onMounted(() => {
         </footer>
       </article>
 
-      <p v-if="!filteredSpells.length" class="no-results">
-        Aucun sort ne correspond aux filtres. Essaie de retirer un filtre ou de changer ta
-        recherche.
-      </p>
+      <div v-if="!filteredSpells.length" class="no-results-card">
+        <img src="@renderer/assets/no-spell.png" alt="Aucun sort" class="no-results-image" />
+
+        <div class="no-results-content">
+          <h3 class="no-results-title">Aucun sort trouvé</h3>
+          <p class="no-results-text">Aucun sort ne correspond aux filtres actuels</p>
+        </div>
+      </div>
     </section>
   </div>
 </template>
@@ -214,7 +226,6 @@ onMounted(() => {
   gap: 1rem;
 }
 
-/* TOOLBAR / NAVBAR */
 .spells-toolbar {
   display: flex;
   align-items: flex-start;
@@ -250,6 +261,7 @@ onMounted(() => {
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-left: 5rem;
+  align-items: center;
 }
 
 .field {
@@ -261,6 +273,10 @@ onMounted(() => {
 
 .field--search {
   min-width: 220px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .field-label {
@@ -285,7 +301,6 @@ onMounted(() => {
   box-shadow: 0 0 0 1px rgba(222, 186, 112, 0.35);
 }
 
-/* LISTE DES SORTS */
 .spells-list {
   flex: 1;
   overflow: auto;
@@ -314,7 +329,7 @@ onMounted(() => {
 
 .spell-name {
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.45rem;
   font-weight: 600;
 }
 
@@ -330,6 +345,7 @@ onMounted(() => {
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
+  margin-top: 1rem;
 }
 
 .badge--level {
@@ -408,5 +424,70 @@ onMounted(() => {
   color: #d9534f;
   font-weight: bold;
   font-size: 1rem;
+}
+
+.reset-btn {
+  height: 32px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: transparent;
+  color: #f6eddc;
+  font-size: 0.8rem;
+  cursor: pointer;
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+.reset-btn:hover {
+  border-color: rgba(222, 186, 112, 0.9);
+  background: rgba(222, 186, 112, 0.15);
+}
+
+.no-results-card {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 0.9rem;
+  padding: 0.9rem 1.1rem;
+  margin-top: 1rem;
+  border-radius: 0.75rem;
+  background: rgba(12, 8, 4, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+}
+
+.no-results-icon {
+  font-size: 1.8rem;
+  opacity: 0.9;
+}
+
+.no-results-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.no-results-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.no-results-text {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.no-results-image {
+  width: 256px;
+  height: 256px;
+  object-fit: contain;
+  opacity: 0.8;
+  filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.4));
 }
 </style>
