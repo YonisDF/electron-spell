@@ -1,8 +1,23 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { electronAPI } from '@electron-toolkit/preload'
-import { Spell } from '../shared/types/Spell'
+import type { Spell } from '../shared/types/Spell'
 
-// Custom APIs for renderer
+const electronApi = {
+  ipcRenderer: {
+    send(channel: string, ...args: unknown[]) {
+      ipcRenderer.send(channel, ...args)
+    },
+    on(channel: string, func: (...args: unknown[]) => void) {
+      ipcRenderer.on(channel, (_event, ...data) => func(...data))
+    },
+    once(channel: string, func: (...args: unknown[]) => void) {
+      ipcRenderer.once(channel, (_event, ...data) => func(...data))
+    }
+  },
+  process: {
+    versions: process.versions
+  }
+}
+
 const api = {
   getSpells(): Promise<Spell[]> {
     return ipcRenderer.invoke('spells:get')
@@ -12,19 +27,12 @@ const api = {
   }
 }
 
-// Use `contextBridge` APIs to expose Electron APIs to
-// renderer only if context isolation is enabled, otherwise
-// just add to the DOM global.
 if (process.contextIsolated) {
-  try {
-    contextBridge.exposeInMainWorld('electron', electronAPI)
-    contextBridge.exposeInMainWorld('api', api)
-  } catch (error) {
-    console.error(error)
-  }
+  contextBridge.exposeInMainWorld('electron', electronApi)
+  contextBridge.exposeInMainWorld('api', api)
 } else {
-  // @ts-ignore (define in dts)
-  window.electron = electronAPI
-  // @ts-ignore (define in dts)
+  // @ts-expect-error electron
+  window.electron = electronApi
+  // @ts-expect-error api
   window.api = api
 }

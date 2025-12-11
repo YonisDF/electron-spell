@@ -27,7 +27,8 @@ export const useSpellStore = defineStore('spells', {
 
     async save() {
       try {
-        await window.api.saveSpells(this.spells)
+        const plainSpells: Spell[] = JSON.parse(JSON.stringify(this.spells))
+        await window.api.saveSpells(plainSpells)
       } catch (e) {
         console.error('[useSpellStore] Failed to save spells:', e)
       }
