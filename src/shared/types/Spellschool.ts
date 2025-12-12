@@ -1,10 +1,10 @@
 export const ALL_SPELL_SCHOOLS = [
   'Abjuration',
-  'Invocation',
   'Divination',
   'Enchantement',
   'Évocation',
   'Illusion',
+  'Invocation',
   'Nécromancie',
   'Transmutation'
 ] as const

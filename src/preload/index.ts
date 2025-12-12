@@ -22,8 +22,14 @@ const api = {
   getSpells(): Promise<Spell[]> {
     return ipcRenderer.invoke('spells:get')
   },
-  saveSpells(spells: Spell[]): Promise<void> {
-    return ipcRenderer.invoke('spells:save', spells)
+  getSpellById(id: string): Promise<Spell | null> {
+    return ipcRenderer.invoke('spells:getById', id)
+  },
+  upsertSpell(spell: Spell): Promise<void> {
+    return ipcRenderer.invoke('spells:upsert', spell)
+  },
+  deleteSpell(id: string): Promise<void> {
+    return ipcRenderer.invoke('spells:delete', id)
   }
 }
 

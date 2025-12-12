@@ -14,8 +14,9 @@ export const useSpellStore = defineStore('spells', {
   },
 
   actions: {
-    async load() {
+    async load(): Promise<void> {
       if (this.loaded) return
+
       try {
         const data = await window.api.getSpells()
         this.spells = data
@@ -25,41 +26,51 @@ export const useSpellStore = defineStore('spells', {
       }
     },
 
-    async save() {
+    async add(spell: Spell): Promise<void> {
       try {
-        const plainSpells: Spell[] = JSON.parse(JSON.stringify(this.spells))
-        await window.api.saveSpells(plainSpells)
+        await window.api.upsertSpell(spell)
+        this.spells.push(spell)
       } catch (e) {
-        console.error('[useSpellStore] Failed to save spells:', e)
+        console.error('[useSpellStore] Failed to add spell:', e)
       }
     },
 
-    async add(spell: Spell) {
-      this.spells.push(spell)
-      await this.save()
-    },
-
-    async update(spell: Spell) {
+    async update(spell: Spell): Promise<void> {
       const index = this.spells.findIndex((s) => s.id === spell.id)
 
       if (index === -1) {
-        console.error('[useSpellStore] Trying to update a spell that does not exist:', spell.id)
+        console.error('[useSpellStore] Trying to update unknown spell:', spell.id)
         return
       }
 
-      this.spells[index] = spell
-      await this.save()
+      try {
+        await window.api.upsertSpell(spell)
+        this.spells[index] = spell
+      } catch (e) {
+        console.error('[useSpellStore] Failed to update spell:', e)
+      }
     },
 
-    async remove(id: string) {
-      const before = this.spells.length
-      this.spells = this.spells.filter((s) => s.id !== id)
+    async remove(id: string): Promise<void> {
+      const index = this.spells.findIndex((s) => s.id === id)
 
-      if (this.spells.length === before) {
+      if (index === -1) {
         console.warn('[useSpellStore] Tried to remove non-existing spell:', id)
+        return
       }
 
-      await this.save()
+      try {
+        await window.api.deleteSpell(id)
+        this.spells.splice(index, 1)
+      } catch (e) {
+        console.error('[useSpellStore] Failed to delete spell:', e)
+      }
+    },
+
+    async reload(): Promise<void> {
+      this.loaded = false
+      this.spells = []
+      await this.load()
     }
   }
 })

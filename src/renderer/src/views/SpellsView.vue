@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useSpellStore } from '../store/SpellStore'
-import { SpellSchool } from '../../../shared/types/Spellschool'
+import type { SpellSchool } from '../../../shared/types/Spellschool'
 import { Spell } from '../../../shared/types/Spell'
 import type { Class } from '../../../shared/types/Class'
 
