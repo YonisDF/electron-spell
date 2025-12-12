@@ -7,7 +7,6 @@ const router = useRouter()
 const items = [
   { label: 'Sorts', path: '/spells' },
   { label: 'Personnages', path: '/characters' },
-  { label: 'Grimoires', path: '/grimoires' },
   { label: 'Nouveau Sort', path: '/spells/new' },
   { label: 'Paramètres', path: '/settings' }
 ] as const
@@ -40,7 +39,7 @@ function go(path: string): void {
     </nav>
 
     <div class="sidebar-footer">
-      <span class="sidebar-footer-text">v0.1</span>
+      <span class="sidebar-footer-text">v0.2</span>
     </div>
   </aside>
 </template>
@@ -49,6 +48,7 @@ function go(path: string): void {
 .sidebar {
   display: flex;
   flex-direction: column;
+  flex: 0 0 260px;
   width: 260px;
   height: 100%;
   padding: 1.5rem 1.25rem;

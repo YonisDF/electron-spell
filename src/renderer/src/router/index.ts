@@ -19,17 +19,17 @@ const routes: RouteRecordRaw[] = [
     path: '/spells/new',
     name: 'CreateSpell',
     component: () => import('../views/CreateSpellView.vue')
+  },
+  {
+    path: '/spells/:id/edit',
+    name: 'SpellEdit',
+    component: () => import('../views/EditSpellView.vue')
   }
 
   /*{
     path: '/characters',
     name: 'Characters',
     component: () => import('../views/CharactersView.vue')
-  },
-  {
-    path: '/grimoires',
-    name: 'Grimoires',
-    component: () => import('../views/GrimoiresView.vue')
   },
   {
     path: '/settings',

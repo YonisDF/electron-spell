@@ -4,6 +4,9 @@ import { useSpellStore } from '../store/SpellStore'
 import type { SpellSchool } from '../../../shared/types/Spellschool'
 import { Spell } from '../../../shared/types/Spell'
 import type { Class } from '../../../shared/types/Class'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
 
 const spellStore = useSpellStore()
 
@@ -79,6 +82,10 @@ const filteredSpells = computed(() =>
     return haystack.includes(q)
   })
 )
+
+function goEdit(id: string): void {
+  router.push({ name: 'SpellEdit', params: { id } })
+}
 
 onMounted(() => {
   spellStore.load()
@@ -158,14 +165,20 @@ onMounted(() => {
     <section class="spells-list">
       <article v-for="spell in filteredSpells" :key="spell.id" class="spell-card">
         <header class="spell-card-header">
-          <h3 class="spell-name">{{ spell.name }}</h3>
-          <div class="spell-meta">
-            <span class="badge badge--level"> Niv. {{ spell.level }} </span>
-            <span class="badge badge--school">
-              {{ spell.school }}
-            </span>
+          <div class="spell-header-top">
+            <div class="spell-meta">
+              <span class="badge badge--level">Niv. {{ spell.level }}</span>
+              <span class="badge badge--school">{{ spell.school }}</span>
+            </div>
+
+            <button class="edit-btn" type="button" title="Éditer" @click="goEdit(spell.id)">
+              <img src="../assets/feather.png" alt="Éditer" class="edit-icon" />
+            </button>
           </div>
+
+          <h3 class="spell-name">{{ spell.name }}</h3>
         </header>
+
         <span class="spell-detail"> <strong>Incantation :</strong> {{ spell.castingTime }} </span>
         <span class="spell-detail"> <strong>Portée :</strong> {{ spell.range }} </span>
         <span class="spell-detail">
@@ -224,6 +237,7 @@ onMounted(() => {
   padding: 1rem 1.5rem;
   box-sizing: border-box;
   gap: 1rem;
+  overflow-x: hidden;
 }
 
 .spells-toolbar {
@@ -308,6 +322,7 @@ onMounted(() => {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 0.75rem;
+  overflow-x: hidden;
 }
 
 .spell-card {
@@ -318,25 +333,36 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+  min-width: 0;
 }
 
 .spell-card-header {
   display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.spell-header-top {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  align-items: flex-start;
 }
 
 .spell-name {
   margin: 0;
   font-size: 1.45rem;
   font-weight: 600;
+  line-height: 1.25;
+  white-space: normal;
+  overflow: visible;
 }
 
 .spell-meta {
   display: flex;
+  align-items: center;
   gap: 0.25rem;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .badge {
@@ -345,7 +371,6 @@ onMounted(() => {
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  margin-top: 1rem;
 }
 
 .badge--level {
@@ -489,5 +514,45 @@ onMounted(() => {
   object-fit: contain;
   opacity: 0.8;
   filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.4));
+}
+
+.spell-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+.edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.edit-icon {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.edit-btn:hover {
+  background: rgba(222, 186, 112, 0.18);
+  transform: translateY(-1px);
+}
+
+.edit-btn:hover .edit-icon {
+  opacity: 1;
 }
 </style>
