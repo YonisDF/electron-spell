@@ -5,8 +5,9 @@ import Database from 'better-sqlite3'
 import type { Spell } from '../shared/types/Spell'
 import type { Class } from '../shared/types/Class'
 import type { SpellSchool } from '../shared/types/Spellschool'
+import type { Character } from '../shared/types/Character'
 
-let db: Database.Database | null = null
+let db: Database.Database
 
 function boolToInt(v: boolean): 0 | 1 {
   return v ? 1 : 0
@@ -58,10 +59,28 @@ export function getDb(): Database.Database {
     CREATE INDEX IF NOT EXISTS idx_spells_level ON spells(level);
     CREATE INDEX IF NOT EXISTS idx_spells_school ON spells(school);
     CREATE INDEX IF NOT EXISTS idx_spells_name ON spells(name);
+
+    CREATE TABLE IF NOT EXISTS characters (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      class TEXT NOT NULL,
+      spellIds TEXT DEFAULT '[]'
+    );
+
+    CREATE TABLE IF NOT EXISTS character_spells (
+      character_id TEXT NOT NULL,
+      spell_id TEXT NOT NULL,
+      PRIMARY KEY (character_id, spell_id),
+      FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE,
+      FOREIGN KEY (spell_id)    REFERENCES spells(id)      ON DELETE CASCADE
+    );
+
   `)
 
   return db
 }
+
+// --- SPELLS -------------------------------------------------------------
 
 type SpellRow = {
   id: string
@@ -227,4 +246,79 @@ export function replaceAllSpells(spells: Spell[]): void {
   })
 
   tx(spells)
+}
+
+// --- CHARACTERS -------------------------------------------------------------
+export function getAllCharacters(): Character[] {
+  return (
+    db
+      .prepare('SELECT * FROM characters')
+      .all()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .map((row: any) => ({
+        id: row.id,
+        name: row.name,
+        class: row.class,
+        spellIds: JSON.parse(row.spellIds ?? '[]')
+      }))
+  )
+}
+
+export function getCharacterById(id: string): Character | null {
+  const row = db.prepare('SELECT * FROM characters WHERE id = ?').get(id) as
+    | { id: string; name: string; class: string; spellIds?: string | null }
+    | undefined
+
+  if (!row) return null
+
+  return {
+    id: row.id,
+    name: row.name,
+    class: row.class as Character['class'],
+    spellIds: JSON.parse(row.spellIds ?? '[]')
+  }
+}
+
+export function upsertCharacter(character: Character): void {
+  db.prepare(
+    `INSERT INTO characters (id, name, class, spellIds)
+     VALUES (@id, @name, @class, @spellIds)
+     ON CONFLICT(id) DO UPDATE SET
+       name = excluded.name,
+       class = excluded.class,
+       spellIds = excluded.spellIds`
+  ).run({
+    ...character,
+    spellIds: JSON.stringify(character.spellIds ?? [])
+  })
+}
+
+export function upsertCharacters(characters: Character[]): void {
+  const stmt = db.prepare(
+    `INSERT INTO characters (id, name, class, spellIds)
+     VALUES (@id, @name, @class, @spellIds)
+     ON CONFLICT(id) DO UPDATE SET
+       name = excluded.name,
+       class = excluded.class,
+       spellIds = excluded.spellIds`
+  )
+
+  const tx = db.transaction((chars: Character[]) => {
+    for (const c of chars) {
+      stmt.run({
+        ...c,
+        spellIds: JSON.stringify(c.spellIds ?? [])
+      })
+    }
+  })
+  tx(characters)
+}
+
+export function deleteCharacter(id: string): void {
+  db.prepare('DELETE FROM characters WHERE id = ?').run(id)
+}
+
+export function replaceAllCharacters(characters: Character[]): void {
+  db.prepare('DELETE FROM characters').run()
+  upsertCharacters(characters)
 }

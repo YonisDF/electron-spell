@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { Spell } from '../shared/types/Spell'
+import type { Character } from '../shared/types/Character'
 
 const electronApi = {
   ipcRenderer: {
@@ -30,6 +31,13 @@ const api = {
   },
   deleteSpell(id: string): Promise<void> {
     return ipcRenderer.invoke('spells:delete', id)
+  },
+
+  getCharacters(): Promise<Character[]> {
+    return ipcRenderer.invoke('characters:get')
+  },
+  saveCharacters(characters: Character[]): Promise<void> {
+    return ipcRenderer.invoke('characters:save', characters)
   }
 }
 

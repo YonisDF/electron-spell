@@ -1,0 +1,523 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useCharacterStore } from '../store/CharacterStore'
+import { useSpellStore } from '../store/SpellStore'
+import { useRouter } from 'vue-router'
+import type { Spell } from '../../../shared/types/Spell'
+
+const characterStore = useCharacterStore()
+const spellStore = useSpellStore()
+const router = useRouter()
+
+const selectedId = ref<string | null>(null)
+const selectedSpellId = ref<string | null>(null)
+
+const characters = computed(() => characterStore.characters)
+
+const selectedCharacter = computed(
+  () => characters.value.find((c) => c.id === selectedId.value) ?? null
+)
+
+const selectedSpells = computed<Spell[]>(() => {
+  if (!selectedCharacter.value) return []
+  return selectedCharacter.value.spellIds
+    .map((id) => spellStore.getById(id))
+    .filter((s): s is Spell => s !== null)
+})
+
+const selectedSpell = computed<Spell | null>(() => {
+  if (!selectedSpellId.value) return null
+  return spellStore.getById(selectedSpellId.value)
+})
+
+function selectCharacter(id: string): void {
+  selectedId.value = id
+  const ch = characters.value.find((c) => c.id === id)
+
+  if (ch && ch.spellIds.length > 0) {
+    selectedSpellId.value = ch.spellIds[0]
+  } else {
+    selectedSpellId.value = null
+  }
+}
+
+function selectSpell(id: string): void {
+  selectedSpellId.value = id
+}
+
+function newCharacter(): void {
+  router.push({ name: 'CharacterNew' })
+}
+
+function editCharacter(): void {
+  if (!selectedCharacter.value) return
+  router.push({ name: 'CharacterEdit', params: { id: selectedCharacter.value.id } })
+}
+
+onMounted(() => {
+  spellStore.load()
+  characterStore.load()
+})
+</script>
+
+<template>
+  <div class="characters-view">
+    <!-- Characters + spell list -->
+    <aside class="characters-pane">
+      <div class="characters-list">
+        <header class="characters-header">
+          <h2>Personnages</h2>
+          <button class="add-btn" @click="newCharacter">+ Nouveau</button>
+        </header>
+
+        <ul class="character-items">
+          <li
+            v-for="ch in characters"
+            :key="ch.id"
+            :class="['character-item', { active: selectedId === ch.id }]"
+            @click="selectCharacter(ch.id)"
+          >
+            <h4>{{ ch.name }}</h4>
+            <span class="char-class">{{ ch.class }}</span>
+          </li>
+
+          <p v-if="characters.length === 0" class="empty">Aucun personnage</p>
+        </ul>
+      </div>
+
+      <section v-if="selectedCharacter" class="char-spells">
+        <h3 class="char-spells-title">Sorts connus ({{ selectedSpells.length }})</h3>
+
+        <div v-if="selectedSpells.length === 0" class="no-spells">Aucun sort assigné</div>
+
+        <ul v-else class="char-spell-list">
+          <li
+            v-for="sp in selectedSpells"
+            :key="sp.id"
+            :class="['char-spell-item', { active: selectedSpell && selectedSpell.id === sp.id }]"
+            @click="selectSpell(sp.id)"
+          >
+            <div class="char-spell-name">{{ sp.name }}</div>
+            <div class="char-spell-meta">Niv. {{ sp.level }} · {{ sp.school }}</div>
+          </li>
+        </ul>
+      </section>
+    </aside>
+
+    <!-- Spells details -->
+    <main class="character-details">
+      <div v-if="!selectedCharacter" class="no-results-card">
+        <img src="@renderer/assets/no-spell.png" alt="Aucun sort" class="no-results-image" />
+
+        <div class="no-results-content">
+          <h3 class="no-results-title">Aucun personnage sélectionné</h3>
+        </div>
+      </div>
+
+      <template v-else>
+        <header class="details-header">
+          <div class="details-header-main">
+            <h2>{{ selectedCharacter.name }}</h2>
+            <span class="char-class">{{ selectedCharacter.class }}</span>
+          </div>
+
+          <button class="edit-btn" @click="editCharacter">✎ Modifier</button>
+        </header>
+
+        <section class="spell-details">
+          <div v-if="!selectedSpell" class="no-spell-selected">
+            Sélectionne un sort dans la liste à gauche pour voir ses détails.
+          </div>
+
+          <article v-else class="spell-card">
+            <header class="spell-card-header">
+              <h3 class="spell-name">{{ selectedSpell.name }}</h3>
+              <div class="spell-meta">
+                <span class="badge badge--level">Niv. {{ selectedSpell.level }}</span>
+                <span class="badge badge--school">{{ selectedSpell.school }}</span>
+              </div>
+            </header>
+
+            <div class="spell-line">
+              <strong>Incantation :</strong>
+              <span>{{ selectedSpell.castingTime }}</span>
+            </div>
+
+            <div class="spell-line">
+              <strong>Portée :</strong>
+              <span>{{ selectedSpell.range }}</span>
+            </div>
+
+            <div class="spell-line">
+              <strong>Composantes :</strong>
+              <span>
+                {{ selectedSpell.spellComponents.verbal ? 'V ' : '' }}
+                {{ selectedSpell.spellComponents.somatic ? 'S ' : '' }}
+                <span v-if="selectedSpell.spellComponents.material">
+                  M ({{ selectedSpell.spellComponents.material }})
+                </span>
+              </span>
+            </div>
+
+            <div class="spell-line">
+              <strong>Durée :</strong>
+              <span>{{ selectedSpell.duration }}</span>
+            </div>
+
+            <div class="spell-line">
+              <strong>Classes :</strong>
+              <span>{{ selectedSpell.classes.join(', ') }}</span>
+            </div>
+
+            <div class="spell-line spell-line--props">
+              <div class="prop-line">
+                <strong>Concentration :</strong>
+                <span :class="selectedSpell.concentration ? 'prop-yes' : 'prop-no'">
+                  {{ selectedSpell.concentration ? '✔' : '✘' }}
+                </span>
+              </div>
+
+              <div class="prop-line">
+                <strong>Rituel :</strong>
+                <span :class="selectedSpell.ritual ? 'prop-yes' : 'prop-no'">
+                  {{ selectedSpell.ritual ? '✔' : '✘' }}
+                </span>
+              </div>
+            </div>
+
+            <footer class="spell-footer">
+              <p class="spell-description">
+                {{ selectedSpell.description }}
+              </p>
+            </footer>
+          </article>
+        </section>
+      </template>
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.characters-view {
+  display: flex;
+  height: 100%;
+  gap: 1rem;
+  overflow: hidden;
+}
+
+/* PANE GAUCHE */
+.characters-pane {
+  width: 320px;
+  background: rgba(15, 10, 6, 0.92);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  box-sizing: border-box;
+}
+
+.characters-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 50%;
+}
+
+.characters-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.6rem;
+}
+
+.add-btn {
+  border-radius: 999px;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+  background: rgba(222, 186, 112, 0.9);
+  border: none;
+  color: #120d07;
+  font-weight: 600;
+}
+
+.character-items {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.character-item {
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.45rem;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.04);
+  transition: background 0.15s;
+}
+
+.character-item:hover {
+  background: rgba(222, 186, 112, 0.15);
+}
+
+.character-item.active {
+  background: rgba(222, 186, 112, 0.25);
+}
+
+.char-class {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+.empty {
+  margin-top: 2rem;
+  font-size: 0.9rem;
+  opacity: 0.7;
+}
+
+.char-spells {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.char-spells-title {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+}
+
+.no-spells {
+  font-size: 0.85rem;
+  opacity: 0.75;
+  font-style: italic;
+}
+
+.char-spell-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.char-spell-item {
+  padding: 0.4rem 0.5rem;
+  border-radius: 0.4rem;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.03);
+  transition: background 0.12s ease;
+}
+
+.char-spell-item:hover {
+  background: rgba(222, 186, 112, 0.18);
+}
+
+.char-spell-item.active {
+  background: rgba(222, 186, 112, 0.28);
+}
+
+.char-spell-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.char-spell-meta {
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+
+/* PANE DROITE */
+.character-details {
+  flex: 1;
+  padding: 1rem;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.details-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.8rem;
+}
+
+.details-header-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.details-header h2 {
+  margin: 0;
+}
+
+.edit-btn {
+  margin-left: auto;
+  cursor: pointer;
+  border: none;
+  border-radius: 999px;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.8rem;
+  background: rgba(222, 186, 112, 0.9);
+  color: #120d07;
+  font-weight: 600;
+}
+
+.spell-details {
+  margin-top: 0.25rem;
+}
+
+.no-spell-selected {
+  opacity: 0.7;
+  font-style: italic;
+  margin-top: 1rem;
+}
+
+.spell-card {
+  background: rgba(17, 12, 7, 0.96);
+  border-radius: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.8rem;
+}
+
+.spell-card-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.spell-name {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.spell-meta {
+  display: flex;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.badge {
+  border-radius: 999px;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.badge--level {
+  background: rgba(222, 186, 112, 0.2);
+  border: 1px solid rgba(222, 186, 112, 0.6);
+}
+
+.badge--school {
+  background: rgba(152, 145, 130, 0.2);
+  border: 1px solid rgba(152, 145, 130, 0.6);
+}
+
+.spell-line {
+  display: flex;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.spell-line strong {
+  min-width: 110px;
+  font-weight: 600;
+}
+
+.spell-line--props {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.prop-line {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.prop-yes {
+  color: #7ed957;
+  font-weight: bold;
+  font-size: 1rem;
+}
+
+.prop-no {
+  color: #d9534f;
+  font-weight: bold;
+  font-size: 1rem;
+}
+
+.spell-footer {
+  margin-top: 0.3rem;
+}
+
+.spell-description {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.92;
+  white-space: pre-wrap;
+}
+
+.no-results-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 0.9rem;
+  padding: 1.5rem 1.25rem;
+  margin: 2rem auto 0;
+  width: 90%;
+  max-width: 90%;
+  height: 90%;
+  max-height: 90%;
+
+  border-radius: 0.75rem;
+  background: rgba(12, 8, 4, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+}
+
+.no-results-icon {
+  font-size: 1.8rem;
+  opacity: 0.9;
+}
+
+.no-results-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.no-results-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.no-results-image {
+  width: 256px;
+  height: 256px;
+  object-fit: contain;
+  opacity: 0.8;
+  filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.4));
+}
+</style>

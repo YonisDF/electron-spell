@@ -24,13 +24,14 @@ const routes: RouteRecordRaw[] = [
     path: '/spells/:id/edit',
     name: 'SpellEdit',
     component: () => import('../views/EditSpellView.vue')
-  }
-
-  /*{
+  },
+  {
     path: '/characters',
     name: 'Characters',
     component: () => import('../views/CharactersView.vue')
-  },
+  }
+
+  /*
   {
     path: '/settings',
     name: 'Settings',

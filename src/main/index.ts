@@ -3,6 +3,7 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerSpellIpc } from './ipcSpells'
+import { registerCharacterIpc } from './ipcCharacters'
 
 const isDev = !app.isPackaged
 const iconPath = isDev
@@ -80,6 +81,7 @@ app.whenReady().then(() => {
   })
 
   registerSpellIpc()
+  registerCharacterIpc()
   createWindow()
 
   app.on('activate', function () {

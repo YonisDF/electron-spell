@@ -1,0 +1,117 @@
+import { defineStore } from 'pinia'
+import type { Character } from '../../../shared/types/Character'
+import type { Spell } from '../../../shared/types/Spell'
+import { useSpellStore } from './SpellStore'
+
+export const useCharacterStore = defineStore('characters', {
+  state: () => ({
+    characters: [] as Character[],
+    loaded: false
+  }),
+
+  getters: {
+    getById: (state) => (id: string) => state.characters.find((c) => c.id === id) ?? null,
+
+    getSpellsForCharacter:
+      (state) =>
+      (id: string): Spell[] => {
+        const spellStore = useSpellStore()
+        const character = state.characters.find((c) => c.id === id)
+        if (!character) return []
+
+        return character.spellIds
+          .map((spellId) => spellStore.getById(spellId))
+          .filter((s): s is Spell => !!s)
+      }
+  },
+
+  actions: {
+    async load() {
+      if (this.loaded) return
+      try {
+        const data = await window.api.getCharacters()
+        this.characters = data
+        this.loaded = true
+      } catch (e) {
+        console.error('[useCharacterStore] Failed to load characters:', e)
+      }
+    },
+
+    async save() {
+      try {
+        const plain: Character[] = JSON.parse(JSON.stringify(this.characters))
+        await window.api.saveCharacters(plain)
+      } catch (e) {
+        console.error('[useCharacterStore] Failed to save characters:', e)
+      }
+    },
+
+    async add(character: Character) {
+      this.characters.push(character)
+      await this.save()
+    },
+
+    async update(character: Character) {
+      const index = this.characters.findIndex((c) => c.id === character.id)
+      if (index === -1) {
+        console.error(
+          '[useCharacterStore] Trying to update a character that does not exist:',
+          character.id
+        )
+        return
+      }
+      this.characters[index] = character
+      await this.save()
+    },
+
+    async remove(id: string) {
+      const before = this.characters.length
+      this.characters = this.characters.filter((c) => c.id !== id)
+
+      if (this.characters.length === before) {
+        console.warn('[useCharacterStore] Tried to remove non-existing character:', id)
+      }
+
+      await this.save()
+    },
+
+    async assignSpell(characterId: string, spellId: string) {
+      const character = this.characters.find((c) => c.id === characterId)
+      if (!character) {
+        console.warn('[useCharacterStore] assignSpell on unknown character:', characterId)
+        return
+      }
+
+      if (!character.spellIds.includes(spellId)) {
+        character.spellIds.push(spellId)
+        await this.save()
+      }
+    },
+
+    async unassignSpell(characterId: string, spellId: string) {
+      const character = this.characters.find((c) => c.id === characterId)
+      if (!character) {
+        console.warn('[useCharacterStore] unassignSpell on unknown character:', characterId)
+        return
+      }
+
+      const before = character.spellIds.length
+      character.spellIds = character.spellIds.filter((id) => id !== spellId)
+
+      if (character.spellIds.length !== before) {
+        await this.save()
+      }
+    },
+
+    async setCharacterSpells(characterId: string, spellIds: string[]) {
+      const character = this.characters.find((c) => c.id === characterId)
+      if (!character) {
+        console.warn('[useCharacterStore] setCharacterSpells on unknown character:', characterId)
+        return
+      }
+
+      character.spellIds = [...new Set(spellIds)]
+      await this.save()
+    }
+  }
+})
