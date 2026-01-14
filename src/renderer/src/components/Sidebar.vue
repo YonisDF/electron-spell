@@ -7,8 +7,7 @@ const router = useRouter()
 const items = [
   { label: 'Sorts', path: '/spells' },
   { label: 'Personnages', path: '/characters' },
-  { label: 'Nouveau Sort', path: '/spells/new' },
-  { label: 'Paramètres', path: '/settings' }
+  { label: 'Nouveau Sort', path: '/spells/new' }
 ] as const
 
 function go(path: string): void {

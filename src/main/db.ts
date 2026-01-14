@@ -1,13 +1,14 @@
 import { app } from 'electron'
 import path from 'path'
 import Database from 'better-sqlite3'
+import { existsSync, copyFileSync } from 'fs'
 
 import type { Spell } from '../shared/types/Spell'
 import type { Class } from '../shared/types/Class'
 import type { SpellSchool } from '../shared/types/Spellschool'
 import type { Character } from '../shared/types/Character'
 
-let db: Database.Database
+let db: Database.Database | null = null
 
 function boolToInt(v: boolean): 0 | 1 {
   return v ? 1 : 0
@@ -29,8 +30,19 @@ function safeParseClasses(value: unknown): Class[] {
 export function getDb(): Database.Database {
   if (db) return db
 
-  const dbPath = path.join(app.getPath('userData'), 'spells.db')
-  db = new Database(dbPath)
+  const dbFileName = 'spells.db'
+  const userDbPath = path.join(app.getPath('userData'), dbFileName)
+
+  if (app.isPackaged) {
+    if (!existsSync(userDbPath)) {
+      const bundledPath = path.join(process.resourcesPath, dbFileName)
+      if (existsSync(bundledPath)) {
+        copyFileSync(bundledPath, userDbPath)
+      }
+    }
+  }
+
+  db = new Database(userDbPath)
 
   db.pragma('journal_mode = WAL')
   db.pragma('foreign_keys = ON')
@@ -51,9 +63,9 @@ export function getDb(): Database.Database {
       duration TEXT NOT NULL,
       description TEXT NOT NULL,
 
-      classes TEXT NOT NULL,          -- JSON.stringify(Class[])
-      concentration INTEGER NOT NULL, -- 0/1
-      ritual INTEGER NOT NULL         -- 0/1
+      classes TEXT NOT NULL,
+      concentration INTEGER NOT NULL,
+      ritual INTEGER NOT NULL
     );
 
     CREATE INDEX IF NOT EXISTS idx_spells_level ON spells(level);
@@ -74,7 +86,6 @@ export function getDb(): Database.Database {
       FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE,
       FOREIGN KEY (spell_id)    REFERENCES spells(id)      ON DELETE CASCADE
     );
-
   `)
 
   return db
@@ -249,19 +260,22 @@ export function replaceAllSpells(spells: Spell[]): void {
 }
 
 // --- CHARACTERS -------------------------------------------------------------
+
 export function getAllCharacters(): Character[] {
-  return (
-    db
-      .prepare('SELECT * FROM characters')
-      .all()
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .map((row: any) => ({
-        id: row.id,
-        name: row.name,
-        class: row.class,
-        spellIds: JSON.parse(row.spellIds ?? '[]')
-      }))
-  )
+  const db = getDb()
+  const rows = db.prepare('SELECT * FROM characters').all() as {
+    id: string
+    name: string
+    class: string
+    spellIds?: string | null
+  }[]
+
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    class: row.class as Character['class'],
+    spellIds: JSON.parse(row.spellIds ?? '[]')
+  }))
 }
 
 export function saveCharacter(character: Character): void {
@@ -282,6 +296,7 @@ export function saveCharacter(character: Character): void {
 }
 
 export function getCharacterById(id: string): Character | null {
+  const db = getDb()
   const row = db.prepare('SELECT * FROM characters WHERE id = ?').get(id) as
     | { id: string; name: string; class: string; spellIds?: string | null }
     | undefined
@@ -297,5 +312,6 @@ export function getCharacterById(id: string): Character | null {
 }
 
 export function deleteCharacter(id: string): void {
+  const db = getDb()
   db.prepare('DELETE FROM characters WHERE id = ?').run(id)
 }
