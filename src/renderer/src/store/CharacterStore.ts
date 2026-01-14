@@ -26,8 +26,8 @@ export const useCharacterStore = defineStore('characters', {
   },
 
   actions: {
-    async load() {
-      if (this.loaded) return
+    async load(force = false) {
+      if (this.loaded && !force) return
       try {
         const data = await window.api.getCharacters()
         this.characters = data
@@ -37,42 +37,37 @@ export const useCharacterStore = defineStore('characters', {
       }
     },
 
-    async save() {
-      try {
-        const plain: Character[] = JSON.parse(JSON.stringify(this.characters))
-        await window.api.saveCharacters(plain)
-      } catch (e) {
-        console.error('[useCharacterStore] Failed to save characters:', e)
-      }
-    },
-
     async add(character: Character) {
-      this.characters.push(character)
-      await this.save()
+      try {
+        await window.api.saveCharacter(character)
+        this.characters.push(character)
+      } catch (e) {
+        console.error('[useCharacterStore] Failed to add character:', e)
+      }
     },
 
     async update(character: Character) {
-      const index = this.characters.findIndex((c) => c.id === character.id)
-      if (index === -1) {
-        console.error(
-          '[useCharacterStore] Trying to update a character that does not exist:',
-          character.id
-        )
-        return
+      try {
+        await window.api.saveCharacter(character)
+        const index = this.characters.findIndex((c) => c.id === character.id)
+        if (index === -1) {
+          console.warn('[useCharacterStore] Trying to update non-existing character:', character.id)
+          this.characters.push(character)
+        } else {
+          this.characters[index] = character
+        }
+      } catch (e) {
+        console.error('[useCharacterStore] Failed to update character:', e)
       }
-      this.characters[index] = character
-      await this.save()
     },
 
     async remove(id: string) {
-      const before = this.characters.length
-      this.characters = this.characters.filter((c) => c.id !== id)
-
-      if (this.characters.length === before) {
-        console.warn('[useCharacterStore] Tried to remove non-existing character:', id)
+      try {
+        await window.api.deleteCharacter(id)
+        this.characters = this.characters.filter((c) => c.id !== id)
+      } catch (e) {
+        console.error('[useCharacterStore] Failed to delete character:', e)
       }
-
-      await this.save()
     },
 
     async assignSpell(characterId: string, spellId: string) {
@@ -84,7 +79,11 @@ export const useCharacterStore = defineStore('characters', {
 
       if (!character.spellIds.includes(spellId)) {
         character.spellIds.push(spellId)
-        await this.save()
+        try {
+          await window.api.saveCharacter(character)
+        } catch (e) {
+          console.error('[useCharacterStore] Failed to save character on assignSpell:', e)
+        }
       }
     },
 
@@ -99,7 +98,11 @@ export const useCharacterStore = defineStore('characters', {
       character.spellIds = character.spellIds.filter((id) => id !== spellId)
 
       if (character.spellIds.length !== before) {
-        await this.save()
+        try {
+          await window.api.saveCharacter(character)
+        } catch (e) {
+          console.error('[useCharacterStore] Failed to save character on unassignSpell:', e)
+        }
       }
     },
 
@@ -111,7 +114,11 @@ export const useCharacterStore = defineStore('characters', {
       }
 
       character.spellIds = [...new Set(spellIds)]
-      await this.save()
+      try {
+        await window.api.saveCharacter(character)
+      } catch (e) {
+        console.error('[useCharacterStore] Failed to save character on setCharacterSpells:', e)
+      }
     }
   }
 })

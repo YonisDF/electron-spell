@@ -4,6 +4,7 @@ import { useCharacterStore } from '../store/CharacterStore'
 import { useSpellStore } from '../store/SpellStore'
 import { useRouter } from 'vue-router'
 import type { Spell } from '../../../shared/types/Spell'
+import type { SpellSchool } from '../../../shared/types/Spellschool'
 
 const characterStore = useCharacterStore()
 const spellStore = useSpellStore()
@@ -12,17 +13,51 @@ const router = useRouter()
 const selectedId = ref<string | null>(null)
 const selectedSpellId = ref<string | null>(null)
 
+const showConfirmDelete = ref(false)
+
+const levelFilter = ref<number | ''>('')
+const schoolFilter = ref<SpellSchool | ''>('')
+
 const characters = computed(() => characterStore.characters)
 
 const selectedCharacter = computed(
   () => characters.value.find((c) => c.id === selectedId.value) ?? null
 )
 
-const selectedSpells = computed<Spell[]>(() => {
+const characterSpellsBase = computed<Spell[]>(() => {
   if (!selectedCharacter.value) return []
   return selectedCharacter.value.spellIds
     .map((id) => spellStore.getById(id))
     .filter((s): s is Spell => s !== null)
+})
+
+const spellLevels = computed(() => {
+  const set = new Set<number>()
+  for (const s of characterSpellsBase.value) set.add(s.level)
+  return Array.from(set).sort((a, b) => a - b)
+})
+
+const spellSchools = computed<SpellSchool[]>(() => {
+  const set = new Set<SpellSchool>()
+  for (const s of characterSpellsBase.value) set.add(s.school as SpellSchool)
+  return Array.from(set).sort()
+})
+
+const selectedSpells = computed<Spell[]>(() => {
+  let list = [...characterSpellsBase.value]
+
+  if (levelFilter.value !== '') {
+    list = list.filter((s) => s.level === levelFilter.value)
+  }
+
+  if (schoolFilter.value !== '') {
+    list = list.filter((s) => s.school === schoolFilter.value)
+  }
+
+  return list.sort((a, b) => {
+    if (a.level !== b.level) return a.level - b.level
+    return a.name.localeCompare(b.name, 'fr')
+  })
 })
 
 const selectedSpell = computed<Spell | null>(() => {
@@ -32,6 +67,9 @@ const selectedSpell = computed<Spell | null>(() => {
 
 function selectCharacter(id: string): void {
   selectedId.value = id
+  levelFilter.value = ''
+  schoolFilter.value = ''
+
   const ch = characters.value.find((c) => c.id === id)
 
   if (ch && ch.spellIds.length > 0) {
@@ -54,6 +92,29 @@ function editCharacter(): void {
   router.push({ name: 'CharacterEdit', params: { id: selectedCharacter.value.id } })
 }
 
+function askDeleteCharacter(): void {
+  if (!selectedCharacter.value) return
+  showConfirmDelete.value = true
+}
+
+function cancelDelete(): void {
+  showConfirmDelete.value = false
+}
+
+async function confirmDelete(): Promise<void> {
+  if (!selectedCharacter.value) return
+
+  const idToDelete = selectedCharacter.value.id
+  await characterStore.remove(idToDelete)
+
+  if (selectedId.value === idToDelete) {
+    selectedId.value = null
+    selectedSpellId.value = null
+  }
+
+  showConfirmDelete.value = false
+}
+
 onMounted(() => {
   spellStore.load()
   characterStore.load()
@@ -62,7 +123,7 @@ onMounted(() => {
 
 <template>
   <div class="characters-view">
-    <!-- Characters + spell list -->
+    <!-- Left : Characters + Spell list -->
     <aside class="characters-pane">
       <div class="characters-list">
         <header class="characters-header">
@@ -86,9 +147,35 @@ onMounted(() => {
       </div>
 
       <section v-if="selectedCharacter" class="char-spells">
-        <h3 class="char-spells-title">Sorts connus ({{ selectedSpells.length }})</h3>
+        <div class="char-spells-header">
+          <h3 class="char-spells-title">Sorts connus ({{ selectedSpells.length }})</h3>
 
-        <div v-if="selectedSpells.length === 0" class="no-spells">Aucun sort assigné</div>
+          <div v-if="characterSpellsBase.length" class="char-spell-filters">
+            <label class="filter-field">
+              <span class="filter-label">Niveau</span>
+              <select v-model="levelFilter" class="filter-input">
+                <option value="">Tous</option>
+                <option v-for="lvl in spellLevels" :key="lvl" :value="lvl">
+                  {{ lvl === 0 ? '0 - Cantrip' : `Niv. ${lvl}` }}
+                </option>
+              </select>
+            </label>
+
+            <label class="filter-field">
+              <span class="filter-label">École</span>
+              <select v-model="schoolFilter" class="filter-input">
+                <option value="">Toutes</option>
+                <option v-for="school in spellSchools" :key="school" :value="school">
+                  {{ school }}
+                </option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div v-if="selectedSpells.length === 0" class="no-spells">
+          Aucun sort ne correspond aux filtres.
+        </div>
 
         <ul v-else class="char-spell-list">
           <li
@@ -104,7 +191,7 @@ onMounted(() => {
       </section>
     </aside>
 
-    <!-- Spells details -->
+    <!-- Right : Spell detail + Top bar -->
     <main class="character-details">
       <div v-if="!selectedCharacter" class="no-results-card">
         <img src="@renderer/assets/no-spell.png" alt="Aucun sort" class="no-results-image" />
@@ -121,7 +208,10 @@ onMounted(() => {
             <span class="char-class">{{ selectedCharacter.class }}</span>
           </div>
 
-          <button class="edit-btn" @click="editCharacter">✎ Modifier</button>
+          <div class="details-header-actions">
+            <button class="edit-btn" type="button" @click="editCharacter">✎ Modifier</button>
+            <button class="delete-btn" type="button" @click="askDeleteCharacter">Supprimer</button>
+          </div>
         </header>
 
         <section class="spell-details">
@@ -193,6 +283,26 @@ onMounted(() => {
           </article>
         </section>
       </template>
+
+      <div
+        v-if="showConfirmDelete && selectedCharacter"
+        class="confirm-backdrop"
+        @click.self="cancelDelete"
+      >
+        <div class="confirm-card">
+          <h3 class="confirm-title">Supprimer ce personnage ?</h3>
+          <p class="confirm-text">
+            Es-tu sûr de vouloir supprimer
+            <strong>{{ selectedCharacter.name }}</strong> ? Cette action retirera aussi ses
+            associations de sorts.
+          </p>
+
+          <div class="confirm-actions">
+            <button type="button" class="btn btn--ghost" @click="cancelDelete">Annuler</button>
+            <button type="button" class="btn btn--danger" @click="confirmDelete">Supprimer</button>
+          </div>
+        </div>
+      </div>
     </main>
   </div>
 </template>
@@ -205,7 +315,6 @@ onMounted(() => {
   overflow: hidden;
 }
 
-/* PANE GAUCHE */
 .characters-pane {
   width: 320px;
   background: rgba(15, 10, 6, 0.92);
@@ -286,9 +395,51 @@ onMounted(() => {
   min-height: 0;
 }
 
+.char-spells-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.3rem;
+}
+
 .char-spells-title {
-  margin: 0 0 0.4rem;
+  margin: 0;
   font-size: 0.95rem;
+}
+
+.char-spell-filters {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 120px;
+}
+
+.filter-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.8;
+}
+
+.filter-input {
+  border-radius: 0.45rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 0.3rem 0.5rem;
+  font-size: 0.85rem;
+  background: rgba(10, 7, 4, 0.9);
+  color: #f6eddc;
+  outline: none;
+}
+
+.filter-input:focus {
+  border-color: rgba(222, 186, 112, 0.9);
+  box-shadow: 0 0 0 1px rgba(222, 186, 112, 0.35);
 }
 
 .no-spells {
@@ -334,7 +485,6 @@ onMounted(() => {
   opacity: 0.8;
 }
 
-/* PANE DROITE */
 .character-details {
   flex: 1;
   padding: 1rem;
@@ -347,28 +497,55 @@ onMounted(() => {
   align-items: center;
   gap: 1rem;
   margin-bottom: 0.8rem;
+  background: rgba(17, 12, 7, 0.96);
+  border-radius: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 0.75rem 0.9rem;
+  box-sizing: border-box;
 }
 
 .details-header-main {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
+  flex: 1;
 }
 
 .details-header h2 {
   margin: 0;
 }
 
-.edit-btn {
-  margin-left: auto;
+.details-header-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.edit-btn,
+.delete-btn {
   cursor: pointer;
-  border: none;
   border-radius: 999px;
-  padding: 0.3rem 0.6rem;
+  padding: 0.3rem 0.8rem;
   font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.edit-btn {
   background: rgba(222, 186, 112, 0.9);
   color: #120d07;
-  font-weight: 600;
+}
+
+.edit-btn:hover {
+  background: rgba(232, 199, 132, 1);
+}
+
+.delete-btn {
+  background: rgba(160, 48, 48, 0.9);
+  color: #fceae8;
+}
+
+.delete-btn:hover {
+  background: rgba(185, 60, 60, 1);
 }
 
 .spell-details {
@@ -488,23 +665,10 @@ onMounted(() => {
   max-width: 90%;
   height: 90%;
   max-height: 90%;
-
   border-radius: 0.75rem;
   background: rgba(12, 8, 4, 0.9);
   border: 1px solid rgba(255, 255, 255, 0.06);
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
-}
-
-.no-results-icon {
-  font-size: 1.8rem;
-  opacity: 0.9;
-}
-
-.no-results-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.2rem;
 }
 
 .no-results-title {
@@ -519,5 +683,78 @@ onMounted(() => {
   object-fit: contain;
   opacity: 0.8;
   filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.4));
+}
+
+.confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+
+.confirm-card {
+  background: rgba(17, 12, 7, 0.97);
+  border-radius: 0.85rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  max-width: 420px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.confirm-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.confirm-text {
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+  opacity: 0.9;
+}
+
+.confirm-text strong {
+  font-weight: 600;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.btn {
+  border-radius: 999px;
+  border: 1px solid transparent;
+  padding: 0.35rem 1rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.btn--ghost {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #f6eddc;
+}
+
+.btn--ghost:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.btn--danger {
+  background: rgba(160, 48, 48, 0.96);
+  color: #fceae8;
+  border-color: rgba(193, 72, 72, 1);
+}
+
+.btn--danger:hover {
+  background: rgba(185, 60, 60, 1);
 }
 </style>

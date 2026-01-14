@@ -20,6 +20,7 @@ const electronApi = {
 }
 
 const api = {
+  // --- SPELLS ---
   getSpells(): Promise<Spell[]> {
     return ipcRenderer.invoke('spells:get')
   },
@@ -33,11 +34,18 @@ const api = {
     return ipcRenderer.invoke('spells:delete', id)
   },
 
+  // --- CHARACTERS ---
   getCharacters(): Promise<Character[]> {
     return ipcRenderer.invoke('characters:get')
   },
-  saveCharacters(characters: Character[]): Promise<void> {
-    return ipcRenderer.invoke('characters:save', characters)
+  getCharacterById(id: string): Promise<Character | null> {
+    return ipcRenderer.invoke('characters:getById', id)
+  },
+  saveCharacter(character: Character): Promise<void> {
+    return ipcRenderer.invoke('characters:save', character)
+  },
+  deleteCharacter(id: string): Promise<void> {
+    return ipcRenderer.invoke('characters:delete', id)
   }
 }
 
@@ -50,8 +58,8 @@ if (process.contextIsolated) {
     close: () => ipcRenderer.send('window:close')
   })
 } else {
-  // @ts-expect-error electron
+  // @ts-ignore electron is injecté au runtime
   window.electron = electronApi
-  // @ts-ignore api
+  // @ts-ignore api est injecté au runtime
   window.api = api
 }

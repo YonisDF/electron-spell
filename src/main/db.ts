@@ -264,6 +264,23 @@ export function getAllCharacters(): Character[] {
   )
 }
 
+export function saveCharacter(character: Character): void {
+  const db = getDb()
+  db.prepare(
+    `INSERT INTO characters (id, name, class, spellIds)
+     VALUES (@id, @name, @class, @spellIds)
+     ON CONFLICT(id) DO UPDATE SET
+       name = excluded.name,
+       class = excluded.class,
+       spellIds = excluded.spellIds`
+  ).run({
+    id: character.id,
+    name: character.name,
+    class: character.class,
+    spellIds: JSON.stringify(character.spellIds)
+  })
+}
+
 export function getCharacterById(id: string): Character | null {
   const row = db.prepare('SELECT * FROM characters WHERE id = ?').get(id) as
     | { id: string; name: string; class: string; spellIds?: string | null }
@@ -279,46 +296,6 @@ export function getCharacterById(id: string): Character | null {
   }
 }
 
-export function upsertCharacter(character: Character): void {
-  db.prepare(
-    `INSERT INTO characters (id, name, class, spellIds)
-     VALUES (@id, @name, @class, @spellIds)
-     ON CONFLICT(id) DO UPDATE SET
-       name = excluded.name,
-       class = excluded.class,
-       spellIds = excluded.spellIds`
-  ).run({
-    ...character,
-    spellIds: JSON.stringify(character.spellIds ?? [])
-  })
-}
-
-export function upsertCharacters(characters: Character[]): void {
-  const stmt = db.prepare(
-    `INSERT INTO characters (id, name, class, spellIds)
-     VALUES (@id, @name, @class, @spellIds)
-     ON CONFLICT(id) DO UPDATE SET
-       name = excluded.name,
-       class = excluded.class,
-       spellIds = excluded.spellIds`
-  )
-
-  const tx = db.transaction((chars: Character[]) => {
-    for (const c of chars) {
-      stmt.run({
-        ...c,
-        spellIds: JSON.stringify(c.spellIds ?? [])
-      })
-    }
-  })
-  tx(characters)
-}
-
 export function deleteCharacter(id: string): void {
   db.prepare('DELETE FROM characters WHERE id = ?').run(id)
-}
-
-export function replaceAllCharacters(characters: Character[]): void {
-  db.prepare('DELETE FROM characters').run()
-  upsertCharacters(characters)
 }

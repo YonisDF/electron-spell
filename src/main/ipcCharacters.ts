@@ -1,21 +1,21 @@
 import { ipcMain } from 'electron'
 import type { Character } from '../shared/types/Character'
-import { getAllCharacters, getCharacterById, upsertCharacter, deleteCharacter } from './db'
+import { getAllCharacters, getCharacterById, deleteCharacter, saveCharacter } from './db'
 
 export function registerCharacterIpc(): void {
   ipcMain.handle('characters:get', async () => {
     return getAllCharacters()
   })
 
-  ipcMain.handle('characters:getById', async (_event, id: string) => {
+  ipcMain.handle('characters:getById', async (_e, id: string) => {
     return getCharacterById(id)
   })
 
-  ipcMain.handle('characters:upsert', async (_event, character: Character) => {
-    upsertCharacter(character)
+  ipcMain.handle('characters:save', async (_e, character: Character) => {
+    saveCharacter(character)
   })
 
-  ipcMain.handle('characters:delete', async (_event, id: string) => {
+  ipcMain.handle('characters:delete', async (_e, id: string) => {
     deleteCharacter(id)
   })
 }
