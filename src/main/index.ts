@@ -1,14 +1,16 @@
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
-import icon from '../../resources/icon.png?asset'
+import iconPng from '../../resources/icon.png?asset'
 import { registerSpellIpc } from './ipcSpells'
 import { registerCharacterIpc } from './ipcCharacters'
 
 const isDev = !app.isPackaged
-const iconPath = isDev
+const appUserModelId = 'com.spellmanager.app'
+const winIconPath = isDev
   ? join(__dirname, '../../resources/icon.ico')
   : join(process.resourcesPath, 'icon.ico')
+const windowIcon = process.platform === 'win32' ? winIconPath : iconPng
 
 function createWindow(): void {
   // Create the browser window.
@@ -18,9 +20,8 @@ function createWindow(): void {
     frame: false,
     show: false,
     autoHideMenuBar: true,
-    icon: iconPath,
+    icon: windowIcon,
     titleBarStyle: 'hidden',
-    ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: true,
@@ -52,7 +53,7 @@ function createWindow(): void {
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
   // Set app user model id for windows
-  electronApp.setAppUserModelId('com.electron')
+  electronApp.setAppUserModelId(appUserModelId)
 
   // Default open or close DevTools by F12 in development
   // and ignore CommandOrControl + R in production.
