@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 const route = useRoute()
@@ -10,11 +11,21 @@ const items = [
   { label: 'Nouveau Sort', path: '/spells/new' }
 ] as const
 
+const appVersion = ref('...')
+
 function go(path: string): void {
   if (route.path !== path) {
     router.push(path)
   }
 }
+
+onMounted(async () => {
+  try {
+    appVersion.value = await window.api.getAppVersion()
+  } catch {
+    appVersion.value = 'inconnue'
+  }
+})
 </script>
 
 <template>
@@ -38,7 +49,7 @@ function go(path: string): void {
     </nav>
 
     <div class="sidebar-footer">
-      <span class="sidebar-footer-text">v1.1.0</span>
+      <span class="sidebar-footer-text">v{{ appVersion }}</span>
     </div>
   </aside>
 </template>

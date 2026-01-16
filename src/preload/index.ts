@@ -20,6 +20,10 @@ const electronApi = {
 }
 
 const api = {
+  getAppVersion(): Promise<string> {
+    return ipcRenderer.invoke('app:getVersion')
+  },
+
   // --- SPELLS ---
   getSpells(): Promise<Spell[]> {
     return ipcRenderer.invoke('spells:get')
@@ -63,3 +67,5 @@ if (process.contextIsolated) {
   // @ts-ignore api est injecté au runtime
   window.api = api
 }
+
+export type RendererApi = typeof api
