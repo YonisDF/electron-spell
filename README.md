@@ -1,34 +1,90 @@
-# spell-manager
+# Spell Manager
 
-An Electron application with Vue and TypeScript
+Gestionnaire de sorts D&D en **Electron + Vue 3 + SQLite**
 
-## Recommended IDE Setup
+## Fonctionnalités
 
-- [VSCode](https://code.visualstudio.com/) + [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) + [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar)
+- Ajout, édition et suppression de sorts, permettant la création de sorts personnalisés pour toutes les classes
+- Assignation de sorts aux personnages afin de constituer un grimoire par personnage
+- Filtrage et recherche avancée
+  - par nom/description
+  - par niveau
+  - par école
+  - par classe
+  - rituel / concentration
+- Base SQLite embarquée
 
-## Project Setup
+## Technologies
 
-### Install
+- **Electron 28**
+- **Vue 3**
+- **Pinia**
+- **Better-sqlite3**
+- **Vite**
+- **TypeScript**
 
-```bash
-$ npm install
+## Structure du projet
+
+```
+/main            # Processus principal Electron
+  db.ts          # Gestion de la base SQLite
+  ipcSpells.ts   # IPC Spells
+  ipcCharacters  # IPC Characters
+  index.ts       # Bootstrap Electron
+
+/renderer        # Vue 3 (UI)
+  views          # SpellsView, CharactersView, Create/Edit
+  store          # Pinia
+  assets         # icônes, images
+
+/shared          # Types TypeScript partagés
+
+preload.ts       # API exposée au renderer
+package.json     # Scripts, build config
 ```
 
-### Development
+## Lancement en développement
 
 ```bash
-$ npm run dev
+npm install
+npm run dev
 ```
 
-### Build
+La base SQLite est stockée dans :
+
+```
+C:\Users\<Nom>\AppData\Roaming\spell-manager\spells.db
+```
+
+## Build Windows (.exe)
 
 ```bash
-# For windows
-$ npm run build:win
-
-# For macOS
-$ npm run build:mac
-
-# For Linux
-$ npm run build:linux
+npm run build:win
 ```
+
+Release :
+
+```
+/release
+  SpellManager Setup.exe
+  win-unpacked/
+```
+
+## Base en production
+
+- `spells.db` embarquée dans l'exe
+- Copie automatique dans `%APPDATA%/spell-manager/`
+
+Modifier `spells.db` à la racine permet de pré-remplir avant de build
+
+## Copier la base de dev
+
+1. Quitter l’app
+2. Copier :
+
+```
+%APPDATA%/spell-manager/spells.db
+```
+
+3. Remplacer `./spells.db`
+4. `npm run build:win`
