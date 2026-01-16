@@ -5,6 +5,7 @@ import type { SpellSchool } from '../../../shared/types/Spellschool'
 import { Spell } from '../../../shared/types/Spell'
 import type { Class } from '../../../shared/types/Class'
 import { useRouter } from 'vue-router'
+import '../styles/spell-form.css'
 
 const router = useRouter()
 
@@ -365,24 +366,6 @@ onMounted(() => {
   flex-wrap: nowrap;
 }
 
-.badge {
-  border-radius: 999px;
-  padding: 0.1rem 0.45rem;
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.badge--level {
-  background: rgba(222, 186, 112, 0.2);
-  border: 1px solid rgba(222, 186, 112, 0.6);
-}
-
-.badge--school {
-  background: rgba(152, 145, 130, 0.2);
-  border: 1px solid rgba(152, 145, 130, 0.6);
-}
-
 .spell-description {
   margin: 0.2rem 0 0.3rem;
   font-size: 0.9rem;
@@ -437,18 +420,6 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-.prop-yes {
-  color: #7ed957;
-  font-weight: bold;
-  font-size: 1rem;
-}
-
-.prop-no {
-  color: #d9534f;
-  font-weight: bold;
-  font-size: 1rem;
 }
 
 .reset-btn {

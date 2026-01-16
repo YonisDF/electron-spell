@@ -7,6 +7,7 @@ import { ALL_CLASSES, type Class } from '../../../shared/types/Class'
 import type { Spell } from '../../../shared/types/Spell'
 import type { Character } from '../../../shared/types/Character'
 import { type SpellSchool } from '../../../shared/types/Spellschool'
+import '../styles/spell-form.css'
 
 const router = useRouter()
 const characterStore = useCharacterStore()
@@ -295,56 +296,6 @@ onMounted(() => {
   gap: 1rem;
 }
 
-.form-row {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  min-width: 180px;
-  flex: 1;
-}
-
-.field--wide {
-  flex: 2;
-  min-width: 260px;
-}
-
-.field--inline {
-  flex: 1;
-}
-
-.field-label {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  opacity: 0.85;
-}
-
-.field-input {
-  border-radius: 0.45rem;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  padding: 0.4rem 0.6rem;
-  font-size: 0.9rem;
-  background: rgba(10, 7, 4, 0.9);
-  color: #f6eddc;
-  outline: none;
-}
-
-.field-input--small {
-  padding: 0.25rem 0.45rem;
-  font-size: 0.85rem;
-}
-
-.field-input:focus {
-  border-color: rgba(222, 186, 112, 0.9);
-  box-shadow: 0 0 0 1px rgba(222, 186, 112, 0.35);
-}
-
 .spell-search-row {
   display: flex;
   align-items: center;
@@ -431,51 +382,5 @@ onMounted(() => {
   border-color: rgba(255, 224, 150, 0.95);
   background: rgba(222, 186, 112, 0.22);
   transform: translateY(-1px);
-}
-
-/* Actions & boutons */
-.form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.btn {
-  border-radius: 999px;
-  border: 1px solid transparent;
-  padding: 0.4rem 1.1rem;
-  font-size: 0.9rem;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.btn.small {
-  padding: 0.25rem 0.8rem;
-  font-size: 0.8rem;
-}
-
-.btn--ghost {
-  background: transparent;
-  border-color: rgba(255, 255, 255, 0.25);
-  color: #f6eddc;
-}
-
-.btn--ghost:hover {
-  border-color: rgba(255, 255, 255, 0.45);
-}
-
-.btn--primary {
-  background: rgba(222, 186, 112, 0.9);
-  color: #120d07;
-}
-
-.btn--primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.btn--primary:not(:disabled):hover {
-  background: rgba(232, 199, 132, 1);
 }
 </style>
