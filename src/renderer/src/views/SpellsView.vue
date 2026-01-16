@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useSpellStore } from '../store/SpellStore'
 import type { SpellSchool } from '../../../shared/types/Spellschool'
 import { Spell } from '../../../shared/types/Spell'
@@ -17,6 +17,11 @@ const schoolFilter = ref<SpellSchool[]>([])
 const classFilter = ref<Class[]>([])
 const concentrationFilter = ref(false)
 const ritualFilter = ref(false)
+const listMode = ref<'cards' | 'rows'>('rows')
+const viewMode = ref<'list' | 'detail'>('list')
+const selectedSpellId = ref<string | null>(null)
+const cardsListRef = ref<HTMLElement | null>(null)
+const rowsListRef = ref<HTMLElement | null>(null)
 
 const resetFilters = (): void => {
   searchQuery.value = ''
@@ -27,7 +32,34 @@ const resetFilters = (): void => {
   ritualFilter.value = false
 }
 
+function setViewMode(mode: 'cards' | 'rows'): void {
+  listMode.value = mode
+  viewMode.value = 'list'
+  selectedSpellId.value = null
+}
+
+function openSpellDetail(id: string): void {
+  selectedSpellId.value = id
+  viewMode.value = 'detail'
+}
+
+function closeSpellDetail(): void {
+  viewMode.value = 'list'
+  nextTick(() => {
+    const list = listMode.value === 'rows' ? rowsListRef.value : cardsListRef.value
+    if (!list || !selectedSpellId.value) return
+    const item = list.querySelector<HTMLElement>(`[data-spell-id="${selectedSpellId.value}"]`)
+    if (!item) return
+    requestAnimationFrame(() => {
+      item.scrollIntoView({ block: 'start', inline: 'nearest' })
+    })
+  })
+}
+
 const spells = computed(() => spellStore.spells)
+const selectedSpell = computed(() =>
+  selectedSpellId.value ? spellStore.getById(selectedSpellId.value) : null
+)
 
 const levels = computed(() => {
   const set = new Set<number>()
@@ -52,36 +84,38 @@ const classes = computed<Class[]>(() => {
 })
 
 const filteredSpells = computed(() =>
-  spells.value.filter((spell: Spell) => {
-    if (levelFilter.value.length > 0 && !levelFilter.value.includes(spell.level)) {
-      return false
-    }
+  spells.value
+    .filter((spell: Spell) => {
+      if (levelFilter.value.length > 0 && !levelFilter.value.includes(spell.level)) {
+        return false
+      }
 
-    if (schoolFilter.value.length > 0 && !schoolFilter.value.includes(spell.school)) {
-      return false
-    }
+      if (schoolFilter.value.length > 0 && !schoolFilter.value.includes(spell.school)) {
+        return false
+      }
 
-    if (
-      classFilter.value.length > 0 &&
-      (!spell.classes || !spell.classes.some((c) => classFilter.value.includes(c)))
-    ) {
-      return false
-    }
+      if (
+        classFilter.value.length > 0 &&
+        (!spell.classes || !spell.classes.some((c) => classFilter.value.includes(c)))
+      ) {
+        return false
+      }
 
-    if (concentrationFilter.value && !spell.concentration) {
-      return false
-    }
+      if (concentrationFilter.value && !spell.concentration) {
+        return false
+      }
 
-    if (ritualFilter.value && !spell.ritual) {
-      return false
-    }
+      if (ritualFilter.value && !spell.ritual) {
+        return false
+      }
 
-    const q = searchQuery.value.trim().toLowerCase()
-    if (!q) return true
+      const q = searchQuery.value.trim().toLowerCase()
+      if (!q) return true
 
-    const haystack = `${spell.name} ${spell.description}`.toLowerCase()
-    return haystack.includes(q)
-  })
+      const haystack = `${spell.name} ${spell.description}`.toLowerCase()
+      return haystack.includes(q)
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
 )
 
 function goEdit(id: string): void {
@@ -99,6 +133,27 @@ onMounted(() => {
       <div class="spells-toolbar-left">
         <h2 class="spells-title">Sorts</h2>
         <span class="spells-count"> {{ filteredSpells.length }} / {{ spells.length }} sorts </span>
+        <div class="view-switch">
+          <span class="view-switch-label">Affichage</span>
+          <div class="view-switch-buttons">
+            <button
+              type="button"
+              class="view-switch-btn"
+              :class="{ 'view-switch-btn--active': listMode === 'cards' }"
+              @click="setViewMode('cards')"
+            >
+              Cartes
+            </button>
+            <button
+              type="button"
+              class="view-switch-btn"
+              :class="{ 'view-switch-btn--active': listMode === 'rows' }"
+              @click="setViewMode('rows')"
+            >
+              Lignes
+            </button>
+          </div>
+        </div>
       </div>
 
       <div class="spells-toolbar-right">
@@ -148,23 +203,34 @@ onMounted(() => {
         </label>
 
         <!-- Search -->
-        <label class="field field--search">
-          <span class="field-label">Recherche</span>
-          <input
-            v-model="searchQuery"
-            type="text"
-            class="field-input"
-            placeholder="Nom ou description..."
-          />
-        </label>
+        <div class="search-reset">
+          <label class="field field--search">
+            <span class="field-label">Recherche</span>
+            <input
+              v-model="searchQuery"
+              type="text"
+              class="field-input"
+              placeholder="Nom ou description..."
+            />
+          </label>
 
-        <button type="button" class="reset-btn" @click="resetFilters">Réinitialiser</button>
+          <button type="button" class="reset-btn" @click="resetFilters">Réinitialiser</button>
+        </div>
       </div>
     </header>
 
     <!-- Filtered List -->
-    <section class="spells-list">
-      <article v-for="spell in filteredSpells" :key="spell.id" class="spell-card">
+    <section
+      v-if="viewMode === 'list' && listMode === 'cards'"
+      ref="cardsListRef"
+      class="spells-list"
+    >
+      <article
+        v-for="spell in filteredSpells"
+        :key="spell.id"
+        class="spell-card"
+        :data-spell-id="spell.id"
+      >
         <header class="spell-card-header">
           <div class="spell-header-top">
             <div class="spell-meta">
@@ -227,6 +293,120 @@ onMounted(() => {
         </div>
       </div>
     </section>
+
+    <section
+      v-else-if="viewMode === 'list' && listMode === 'rows'"
+      ref="rowsListRef"
+      class="spells-rows"
+    >
+      <div v-if="filteredSpells.length" class="spell-row-header">
+        <span>Nom</span>
+        <span>Niveau</span>
+        <span>École</span>
+        <span>Incantation</span>
+        <span>Portée</span>
+        <span></span>
+      </div>
+
+      <article
+        v-for="spell in filteredSpells"
+        :key="spell.id"
+        class="spell-row"
+        :data-spell-id="spell.id"
+        @click="openSpellDetail(spell.id)"
+      >
+        <span class="spell-row-name">{{ spell.name }}</span>
+        <span class="spell-row-cell">Niv. {{ spell.level }}</span>
+        <span class="spell-row-cell">{{ spell.school }}</span>
+        <span class="spell-row-cell">{{ spell.castingTime }}</span>
+        <span class="spell-row-cell">{{ spell.range }}</span>
+        <button class="edit-btn" type="button" title="Éditer" @click.stop="goEdit(spell.id)">
+          <img src="../assets/feather.png" alt="Éditer" class="edit-icon" />
+        </button>
+      </article>
+
+      <div v-if="!filteredSpells.length" class="no-results-card">
+        <img src="@renderer/assets/no-spell.png" alt="Aucun sort" class="no-results-image" />
+
+        <div class="no-results-content">
+          <h3 class="no-results-title">Aucun sort trouvé</h3>
+          <p class="no-results-text">Aucun sort ne correspond aux filtres actuels</p>
+        </div>
+      </div>
+    </section>
+
+    <section v-else class="spells-detail">
+      <div class="detail-toolbar">
+        <button type="button" class="detail-back" @click="closeSpellDetail">
+          Retour à la liste
+        </button>
+      </div>
+
+      <article v-if="selectedSpell" class="spell-card spell-card--detail">
+        <header class="spell-card-header">
+          <div class="spell-header-top">
+            <div class="spell-meta">
+              <span class="badge badge--level">Niv. {{ selectedSpell.level }}</span>
+              <span class="badge badge--school">{{ selectedSpell.school }}</span>
+            </div>
+
+            <button class="edit-btn" type="button" title="Éditer" @click="goEdit(selectedSpell.id)">
+              <img src="../assets/feather.png" alt="Éditer" class="edit-icon" />
+            </button>
+          </div>
+
+          <h3 class="spell-name">{{ selectedSpell.name }}</h3>
+        </header>
+
+        <span class="spell-detail">
+          <strong>Incantation :</strong> {{ selectedSpell.castingTime }}
+        </span>
+        <span class="spell-detail"> <strong>Portée :</strong> {{ selectedSpell.range }} </span>
+        <span class="spell-detail">
+          <strong>Composantes :</strong>
+          {{ selectedSpell.spellComponents.verbal ? 'V ' : '' }}
+          {{ selectedSpell.spellComponents.somatic ? 'S ' : '' }}
+
+          <span v-if="selectedSpell.spellComponents.material">
+            M ({{ selectedSpell.spellComponents.material }})
+          </span>
+        </span>
+        <span class="spell-detail"> <strong>Durée :</strong> {{ selectedSpell.duration }} </span>
+        <span class="spell-detail">
+          <strong>Classes :</strong>
+          {{ selectedSpell.classes.join(', ') }}
+        </span>
+        <span class="spell-detail">
+          <div class="spell-properties">
+            <div class="prop-line">
+              <strong>Concentration :</strong>
+              <span :class="selectedSpell.concentration ? 'prop-yes' : 'prop-no'">
+                {{ selectedSpell.concentration ? 'ƒo"' : 'ƒo~' }}
+              </span>
+              <strong style="margin-left: 8rem">Rituel :</strong>
+              <span :class="selectedSpell.ritual ? 'prop-yes' : 'prop-no'">
+                {{ selectedSpell.ritual ? 'ƒo"' : 'ƒo~' }}
+              </span>
+            </div>
+          </div>
+        </span>
+
+        <footer class="spell-footer">
+          <p class="spell-description">
+            {{ selectedSpell.description }}
+          </p>
+        </footer>
+      </article>
+
+      <div v-else class="no-results-card">
+        <img src="@renderer/assets/no-spell.png" alt="Aucun sort" class="no-results-image" />
+
+        <div class="no-results-content">
+          <h3 class="no-results-title">Aucun sort trouvé</h3>
+          <p class="no-results-text">Ce sort n'existe plus.</p>
+        </div>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -250,7 +430,6 @@ onMounted(() => {
   border-radius: 0.75rem;
   background: rgba(12, 8, 4, 0.8);
   border: 1px solid rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(10px);
 }
 
 .spells-toolbar-left {
@@ -269,6 +448,48 @@ onMounted(() => {
 .spells-count {
   font-size: 0.8rem;
   opacity: 0.8;
+}
+
+.view-switch {
+  margin-top: 0.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.view-switch-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.8;
+}
+
+.view-switch-buttons {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.view-switch-btn {
+  height: 28px;
+  padding: 0 0.65rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: transparent;
+  color: #f6eddc;
+  font-size: 0.75rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.view-switch-btn:hover {
+  border-color: rgba(222, 186, 112, 0.9);
+  background: rgba(222, 186, 112, 0.15);
+}
+
+.view-switch-btn--active {
+  background: rgba(222, 186, 112, 0.9);
+  color: #120d07;
+  border-color: rgba(255, 224, 150, 1);
 }
 
 .spells-toolbar-right {
@@ -291,6 +512,12 @@ onMounted(() => {
   display: flex;
   flex-direction: row;
   align-items: center;
+  gap: 0.5rem;
+}
+
+.search-reset {
+  display: flex;
+  flex-direction: column;
   gap: 0.5rem;
 }
 
@@ -326,6 +553,88 @@ onMounted(() => {
   overflow-x: hidden;
 }
 
+.spells-rows {
+  flex: 1;
+  overflow: auto;
+  padding-right: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.spells-detail {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.detail-toolbar {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.detail-back {
+  height: 32px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(17, 12, 7, 0.9);
+  color: #f6eddc;
+  font-size: 0.8rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.detail-back:hover {
+  border-color: rgba(222, 186, 112, 0.8);
+  background: rgba(32, 22, 14, 0.98);
+}
+
+.spell-row-header {
+  display: grid;
+  grid-template-columns: 1.6fr 0.7fr 0.9fr 1.2fr 1fr 44px;
+  gap: 0.6rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.7rem;
+  background: rgba(12, 8, 4, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  opacity: 0.8;
+}
+
+.spell-row {
+  display: grid;
+  grid-template-columns: 1.6fr 0.7fr 0.9fr 1.2fr 1fr 44px;
+  gap: 0.6rem;
+  align-items: center;
+  background: rgba(17, 12, 7, 0.92);
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: 56px 1000px;
+}
+
+.spell-row:hover {
+  border-color: rgba(222, 186, 112, 0.8);
+  background: rgba(32, 22, 14, 0.98);
+}
+
+.spell-row-name {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.spell-row-cell {
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+
 .spell-card {
   background: rgba(17, 12, 7, 0.92);
   border-radius: 0.75rem;
@@ -335,6 +644,12 @@ onMounted(() => {
   flex-direction: column;
   gap: 0.4rem;
   min-width: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: 220px 1000px;
+}
+
+.spell-card--detail {
+  width: 100%;
 }
 
 .spell-card-header {
@@ -432,7 +747,6 @@ onMounted(() => {
   font-size: 0.8rem;
   cursor: pointer;
   white-space: nowrap;
-  margin-left: auto;
 }
 
 .reset-btn:hover {
@@ -452,7 +766,6 @@ onMounted(() => {
   border-radius: 0.75rem;
   background: rgba(12, 8, 4, 0.9);
   border: 1px solid rgba(255, 255, 255, 0.06);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
 }
 
 .no-results-icon {
@@ -484,7 +797,6 @@ onMounted(() => {
   height: 256px;
   object-fit: contain;
   opacity: 0.8;
-  filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.4));
 }
 
 .spell-right {
