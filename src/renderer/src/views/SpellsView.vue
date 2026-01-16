@@ -381,11 +381,11 @@ onMounted(() => {
             <div class="prop-line">
               <strong>Concentration :</strong>
               <span :class="selectedSpell.concentration ? 'prop-yes' : 'prop-no'">
-                {{ selectedSpell.concentration ? 'ƒo"' : 'ƒo~' }}
+                {{ selectedSpell.concentration ? '✔' : '✘' }}
               </span>
               <strong style="margin-left: 8rem">Rituel :</strong>
               <span :class="selectedSpell.ritual ? 'prop-yes' : 'prop-no'">
-                {{ selectedSpell.ritual ? 'ƒo"' : 'ƒo~' }}
+                {{ selectedSpell.ritual ? '✔' : '✘' }}
               </span>
             </div>
           </div>

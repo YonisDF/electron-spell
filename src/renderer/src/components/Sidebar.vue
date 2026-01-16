@@ -38,7 +38,7 @@ function go(path: string): void {
     </nav>
 
     <div class="sidebar-footer">
-      <span class="sidebar-footer-text">v1.0.0</span>
+      <span class="sidebar-footer-text">v1.1.0</span>
     </div>
   </aside>
 </template>
