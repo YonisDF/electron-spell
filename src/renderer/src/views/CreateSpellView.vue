@@ -79,7 +79,9 @@ function buildSpell(): Spell {
     description: form.description.trim(),
     classes: [...form.classes],
     concentration: form.concentration,
-    ritual: form.ritual
+    ritual: form.ritual,
+    isBase: false,
+    hidden: false
   }
 }
 

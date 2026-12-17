@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { api } from '../api'
 import type { Character } from '../../../shared/types/Character'
 import type { Spell } from '../../../shared/types/Spell'
 import { useSpellStore } from './SpellStore'
@@ -29,7 +30,7 @@ export const useCharacterStore = defineStore('characters', {
     async load(force = false) {
       if (this.loaded && !force) return
       try {
-        const data = await window.api.getCharacters()
+        const data = await api.getCharacters()
         this.characters = data
         this.loaded = true
       } catch (e) {
@@ -39,7 +40,7 @@ export const useCharacterStore = defineStore('characters', {
 
     async add(character: Character) {
       try {
-        await window.api.saveCharacter(character)
+        await api.saveCharacter(character)
         this.characters.push(character)
       } catch (e) {
         console.error('[useCharacterStore] Failed to add character:', e)
@@ -48,7 +49,7 @@ export const useCharacterStore = defineStore('characters', {
 
     async update(character: Character) {
       try {
-        await window.api.saveCharacter(character)
+        await api.saveCharacter(character)
         const index = this.characters.findIndex((c) => c.id === character.id)
         if (index === -1) {
           console.warn('[useCharacterStore] Trying to update non-existing character:', character.id)
@@ -63,7 +64,7 @@ export const useCharacterStore = defineStore('characters', {
 
     async remove(id: string) {
       try {
-        await window.api.deleteCharacter(id)
+        await api.deleteCharacter(id)
         this.characters = this.characters.filter((c) => c.id !== id)
       } catch (e) {
         console.error('[useCharacterStore] Failed to delete character:', e)
@@ -80,7 +81,7 @@ export const useCharacterStore = defineStore('characters', {
       if (!character.spellIds.includes(spellId)) {
         character.spellIds.push(spellId)
         try {
-          await window.api.saveCharacter(character)
+          await api.saveCharacter(character)
         } catch (e) {
           console.error('[useCharacterStore] Failed to save character on assignSpell:', e)
         }
@@ -99,7 +100,7 @@ export const useCharacterStore = defineStore('characters', {
 
       if (character.spellIds.length !== before) {
         try {
-          await window.api.saveCharacter(character)
+          await api.saveCharacter(character)
         } catch (e) {
           console.error('[useCharacterStore] Failed to save character on unassignSpell:', e)
         }
@@ -115,7 +116,7 @@ export const useCharacterStore = defineStore('characters', {
 
       character.spellIds = [...new Set(spellIds)]
       try {
-        await window.api.saveCharacter(character)
+        await api.saveCharacter(character)
       } catch (e) {
         console.error('[useCharacterStore] Failed to save character on setCharacterSpells:', e)
       }

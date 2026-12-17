@@ -12,16 +12,30 @@ const winIconPath = isDev
   : join(process.resourcesPath, 'icon.ico')
 const windowIcon = process.platform === 'win32' ? winIconPath : iconPng
 
+// Barre de titre : la zone sombre est dessinée par le renderer (App.vue), les boutons
+// réduire / agrandir / fermer sont les boutons natifs du système (Window Controls Overlay).
+const TITLEBAR_HEIGHT = 36
+const TITLEBAR_COLOR = '#1b1b1b'
+
 function createWindow(): void {
   // Create the browser window.
   const mainWindow = new BrowserWindow({
     width: 900,
     height: 670,
-    frame: false,
     show: false,
     autoHideMenuBar: true,
     icon: windowIcon,
+    backgroundColor: TITLEBAR_COLOR,
     titleBarStyle: 'hidden',
+    ...(process.platform !== 'darwin'
+      ? {
+          titleBarOverlay: {
+            color: TITLEBAR_COLOR,
+            symbolColor: '#e9ddc5',
+            height: TITLEBAR_HEIGHT
+          }
+        }
+      : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: true,
@@ -66,22 +80,6 @@ app.whenReady().then(() => {
   // IPC test
   ipcMain.on('ping', () => console.log('pong'))
   ipcMain.handle('app:getVersion', () => app.getVersion())
-
-  ipcMain.on('window:minimize', () => {
-    const win = BrowserWindow.getFocusedWindow()
-    if (win) win.minimize()
-  })
-
-  ipcMain.on('window:maximize', () => {
-    const win = BrowserWindow.getFocusedWindow()
-    if (!win) return
-    win.isMaximized() ? win.unmaximize() : win.maximize()
-  })
-
-  ipcMain.on('window:close', () => {
-    const win = BrowserWindow.getFocusedWindow()
-    if (win) win.close()
-  })
 
   registerSpellIpc()
   registerCharacterIpc()

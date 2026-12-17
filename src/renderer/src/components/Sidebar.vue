@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { api } from '../api'
 
 const route = useRoute()
 const router = useRouter()
@@ -21,7 +22,7 @@ function go(path: string): void {
 
 onMounted(async () => {
   try {
-    appVersion.value = await window.api.getAppVersion()
+    appVersion.value = await api.getAppVersion()
   } catch {
     appVersion.value = 'inconnue'
   }
@@ -139,5 +140,46 @@ onMounted(async () => {
   margin-top: 2rem;
   font-size: 0.75rem;
   opacity: 0.65;
+}
+
+/* Mobile : la barre latérale devient une barre d'onglets en bas de l'écran. */
+@media (max-width: 768px) {
+  .sidebar {
+    order: 2;
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+    padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom));
+    border-right: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: #15110c;
+  }
+
+  .sidebar-header,
+  .sidebar-footer {
+    display: none;
+  }
+
+  .sidebar-nav {
+    flex-direction: row;
+    gap: 0.25rem;
+  }
+
+  .nav-item {
+    flex: 1 1 0;
+    justify-content: center;
+    text-align: center;
+    min-height: 48px;
+    padding: 0.4rem 0.25rem;
+    font-size: 0.85rem;
+  }
+
+  .nav-item:hover {
+    transform: none;
+  }
+
+  .nav-item--active::before {
+    display: none;
+  }
 }
 </style>

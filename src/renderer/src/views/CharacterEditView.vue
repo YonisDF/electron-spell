@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { compareFr } from '../utils/collator'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCharacterStore } from '../store/CharacterStore'
@@ -32,7 +33,10 @@ const form = reactive<CharacterForm>({
 
 const searchQuery = ref('')
 
-const allSpells = computed<Spell[]>(() => spellStore.spells)
+// Sorts masqués exclus, sauf ceux que le personnage connaît déjà (pour pouvoir les retirer).
+const allSpells = computed<Spell[]>(() =>
+  spellStore.spells.filter((s) => !s.hidden || form.spellIds.includes(s.id))
+)
 
 const filteredSpells = computed<Spell[]>(() => {
   let list = allSpells.value
@@ -51,7 +55,7 @@ const filteredSpells = computed<Spell[]>(() => {
 
   return [...list].sort((a, b) => {
     if (a.level !== b.level) return a.level - b.level
-    return a.name.localeCompare(b.name, 'fr')
+    return compareFr(a.name, b.name)
   })
 })
 

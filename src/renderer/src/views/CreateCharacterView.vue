@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { compareFr } from '../utils/collator'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useCharacterStore } from '../store/CharacterStore'
@@ -32,7 +33,7 @@ const schoolFilter = ref<SpellSchool[]>([])
 
 const allClasses = ALL_CLASSES
 
-const allSpells = computed<Spell[]>(() => spellStore.spells)
+const allSpells = computed<Spell[]>(() => spellStore.visibleSpells)
 
 const levels = computed<number[]>(() => {
   const set = new Set<number>()
@@ -75,7 +76,7 @@ const filteredSpells = computed<Spell[]>(() => {
 
   return [...list].sort((a, b) => {
     if (a.level !== b.level) return a.level - b.level
-    return a.name.localeCompare(b.name, 'fr')
+    return compareFr(a.name, b.name)
   })
 })
 

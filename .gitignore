@@ -6,3 +6,6 @@ out
 .DS_Store
 .eslintcache
 *.log*
+dist-mobile
+spells.db-wal
+spells.db-shm

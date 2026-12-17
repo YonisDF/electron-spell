@@ -3,7 +3,8 @@ import path from 'path'
 import Database from 'better-sqlite3'
 import { existsSync, copyFileSync } from 'fs'
 
-import type { Spell } from '../shared/types/Spell'
+import type { SeedSpell, Spell } from '../shared/types/Spell'
+import seedSpells from '../shared/data/spells.seed.json'
 import type { Class } from '../shared/types/Class'
 import type { SpellSchool } from '../shared/types/Spellschool'
 import type { Character } from '../shared/types/Character'
@@ -88,7 +89,35 @@ export function getDb(): Database.Database {
     );
   `)
 
+  migrateSpellFlags(db)
+  syncBaseSpells(db)
+
   return db
+}
+
+/** Ajoute les colonnes is_base / hidden aux bases créées avant leur apparition. */
+function migrateSpellFlags(db: Database.Database): void {
+  const columns = db.prepare<[], { name: string }>("PRAGMA table_info('spells')").all()
+  const names = new Set(columns.map((c) => c.name))
+  if (!names.has('is_base')) {
+    db.exec('ALTER TABLE spells ADD COLUMN is_base INTEGER NOT NULL DEFAULT 0')
+  }
+  if (!names.has('hidden')) {
+    db.exec('ALTER TABLE spells ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0')
+  }
+}
+
+/**
+ * Les sorts de spells.seed.json sont les « sorts de base » : on ajoute ceux qui
+ * manquent et on marque les autres is_base = 1, sans toucher aux modifications
+ * de l'utilisateur (texte, masquage).
+ */
+function syncBaseSpells(db: Database.Database): void {
+  const stmt = db.prepare(`${INSERT_SPELL_SQL} ON CONFLICT(id) DO UPDATE SET is_base = 1`)
+  const tx = db.transaction((items: SeedSpell[]) => {
+    for (const s of items) stmt.run(spellToParams({ ...s, isBase: true, hidden: false }))
+  })
+  tx(seedSpells as SeedSpell[])
 }
 
 // --- SPELLS -------------------------------------------------------------
@@ -108,6 +137,8 @@ type SpellRow = {
   classes: string
   concentration: number
   ritual: number
+  is_base: number
+  hidden: number
 }
 
 function rowToSpell(row: SpellRow): Spell {
@@ -127,7 +158,9 @@ function rowToSpell(row: SpellRow): Spell {
     description: row.description,
     classes: safeParseClasses(row.classes),
     concentration: intToBool(row.concentration),
-    ritual: intToBool(row.ritual)
+    ritual: intToBool(row.ritual),
+    isBase: intToBool(row.is_base),
+    hidden: intToBool(row.hidden)
   }
 }
 
@@ -150,9 +183,40 @@ function spellToParams(spell: Spell) {
 
     classes: JSON.stringify(spell.classes ?? []),
     concentration: boolToInt(spell.concentration),
-    ritual: boolToInt(spell.ritual)
+    ritual: boolToInt(spell.ritual),
+    is_base: boolToInt(spell.isBase),
+    hidden: boolToInt(spell.hidden)
   }
 }
+
+const INSERT_SPELL_SQL = `
+  INSERT INTO spells (
+    id, name, level, school, castingTime, range,
+    components_verbal, components_somatic, components_material,
+    duration, description, classes, concentration, ritual, is_base, hidden
+  ) VALUES (
+    @id, @name, @level, @school, @castingTime, @range,
+    @components_verbal, @components_somatic, @components_material,
+    @duration, @description, @classes, @concentration, @ritual, @is_base, @hidden
+  )`
+
+// is_base n'est jamais mis à jour : c'est l'application qui décide qu'un sort est « de base ».
+const UPSERT_SPELL_SQL = `${INSERT_SPELL_SQL}
+  ON CONFLICT(id) DO UPDATE SET
+    name = excluded.name,
+    level = excluded.level,
+    school = excluded.school,
+    castingTime = excluded.castingTime,
+    range = excluded.range,
+    components_verbal = excluded.components_verbal,
+    components_somatic = excluded.components_somatic,
+    components_material = excluded.components_material,
+    duration = excluded.duration,
+    description = excluded.description,
+    classes = excluded.classes,
+    concentration = excluded.concentration,
+    ritual = excluded.ritual,
+    hidden = excluded.hidden`
 
 export function getAllSpells(): Spell[] {
   const db = getDb()
@@ -168,62 +232,12 @@ export function getSpellById(id: string): Spell | null {
 
 export function upsertSpell(spell: Spell): void {
   const db = getDb()
-  const stmt = db.prepare(`
-    INSERT INTO spells (
-      id, name, level, school, castingTime, range,
-      components_verbal, components_somatic, components_material,
-      duration, description, classes, concentration, ritual
-    ) VALUES (
-      @id, @name, @level, @school, @castingTime, @range,
-      @components_verbal, @components_somatic, @components_material,
-      @duration, @description, @classes, @concentration, @ritual
-    )
-    ON CONFLICT(id) DO UPDATE SET
-      name = excluded.name,
-      level = excluded.level,
-      school = excluded.school,
-      castingTime = excluded.castingTime,
-      range = excluded.range,
-      components_verbal = excluded.components_verbal,
-      components_somatic = excluded.components_somatic,
-      components_material = excluded.components_material,
-      duration = excluded.duration,
-      description = excluded.description,
-      classes = excluded.classes,
-      concentration = excluded.concentration,
-      ritual = excluded.ritual
-  `)
-
-  stmt.run(spellToParams(spell))
+  db.prepare(UPSERT_SPELL_SQL).run(spellToParams(spell))
 }
 
 export function upsertSpells(spells: Spell[]): void {
   const db = getDb()
-  const stmt = db.prepare(`
-    INSERT INTO spells (
-      id, name, level, school, castingTime, range,
-      components_verbal, components_somatic, components_material,
-      duration, description, classes, concentration, ritual
-    ) VALUES (
-      @id, @name, @level, @school, @castingTime, @range,
-      @components_verbal, @components_somatic, @components_material,
-      @duration, @description, @classes, @concentration, @ritual
-    )
-    ON CONFLICT(id) DO UPDATE SET
-      name = excluded.name,
-      level = excluded.level,
-      school = excluded.school,
-      castingTime = excluded.castingTime,
-      range = excluded.range,
-      components_verbal = excluded.components_verbal,
-      components_somatic = excluded.components_somatic,
-      components_material = excluded.components_material,
-      duration = excluded.duration,
-      description = excluded.description,
-      classes = excluded.classes,
-      concentration = excluded.concentration,
-      ritual = excluded.ritual
-  `)
+  const stmt = db.prepare(UPSERT_SPELL_SQL)
 
   const tx = db.transaction((items: Spell[]) => {
     for (const s of items) stmt.run(spellToParams(s))
@@ -232,24 +246,15 @@ export function upsertSpells(spells: Spell[]): void {
   tx(spells)
 }
 
+/** Supprime un sort personnalisé. Un sort de base ne peut être que masqué (hidden). */
 export function deleteSpell(id: string): void {
   const db = getDb()
-  db.prepare('DELETE FROM spells WHERE id = ?').run(id)
+  db.prepare('DELETE FROM spells WHERE id = ? AND is_base = 0').run(id)
 }
 
 export function replaceAllSpells(spells: Spell[]): void {
   const db = getDb()
-  const insert = db.prepare(`
-    INSERT INTO spells (
-      id, name, level, school, castingTime, range,
-      components_verbal, components_somatic, components_material,
-      duration, description, classes, concentration, ritual
-    ) VALUES (
-      @id, @name, @level, @school, @castingTime, @range,
-      @components_verbal, @components_somatic, @components_material,
-      @duration, @description, @classes, @concentration, @ritual
-    )
-  `)
+  const insert = db.prepare(INSERT_SPELL_SQL)
 
   const tx = db.transaction((items: Spell[]) => {
     db.exec('DELETE FROM spells;')

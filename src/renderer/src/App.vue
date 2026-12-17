@@ -1,25 +1,13 @@
 <script setup lang="ts">
 import SidebarNav from './components/Sidebar.vue'
-
-const minimize = (): void => window.winControls.minimize()
-const maximize = (): void => window.winControls.maximize()
-const close = (): void => window.winControls.close()
+import { isElectron } from './api'
 </script>
 
 <template>
-  <div class="app-shell">
-    <header class="titlebar">
-      <img src="./assets/icon.png" class="titlebar-icon" />
-
+  <div class="app-shell" :class="{ 'app-shell--mobile': !isElectron }">
+    <header v-if="isElectron" class="titlebar">
+      <img src="./assets/icon.png" class="titlebar-icon" alt="" />
       <span class="titlebar-title">Spell Manager</span>
-
-      <div class="titlebar-drag-region"></div>
-
-      <div class="titlebar-buttons">
-        <button @click="minimize">—</button>
-        <button @click="maximize">▢</button>
-        <button @click="close">✕</button>
-      </div>
     </header>
 
     <div class="app-root">
@@ -36,8 +24,25 @@ const close = (): void => window.winControls.close()
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   width: 100vw;
   overflow: hidden;
+}
+
+/* Mobile : contenu en haut, barre d'onglets en bas, marges des zones système. */
+.app-shell--mobile {
+  padding-top: env(safe-area-inset-top);
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .app-root {
+    flex-direction: column;
+  }
+
+  .app-main {
+    order: 1;
+  }
 }
 
 .app-root {
@@ -54,45 +59,32 @@ const close = (): void => window.winControls.close()
 }
 
 .titlebar {
-  flex: 0 0 32px;
-  height: 32px;
+  /* Hauteur et largeur fournies par le système (Window Controls Overlay) ; les boutons
+     natifs réduire / agrandir / fermer sont dessinés par Windows dans la zone de droite. */
+  flex: 0 0 auto;
+  height: env(titlebar-area-height, 36px);
+  width: env(titlebar-area-width, 100%);
+  box-sizing: border-box;
   background: #1b1b1b;
-  color: #eee;
+  color: #e9ddc5;
   display: flex;
   align-items: center;
-  padding: 0 8px;
+  gap: 8px;
+  padding: 0 12px;
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  font-size: 12px;
   user-select: none;
-}
-
-.titlebar-drag-region {
   -webkit-app-region: drag;
-  height: 100%;
-  flex: 1;
-}
-
-.titlebar-buttons button {
-  -webkit-app-region: no-drag;
-  background: transparent;
-  border: none;
-  color: #ddd;
-  width: 36px;
-  height: 100%;
-  cursor: pointer;
-}
-
-.titlebar-buttons button:hover {
-  background: rgba(255, 255, 255, 0.12);
 }
 
 .titlebar-icon {
-  width: 18px;
-  height: 18px;
-  margin-right: 6px;
+  width: 16px;
+  height: 16px;
 }
 
 .titlebar-title {
-  margin-right: auto;
-  z-index: 10;
-  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 </style>
