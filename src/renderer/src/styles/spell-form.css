@@ -229,3 +229,34 @@
   font-weight: bold;
   font-size: 1rem;
 }
+
+/* Formulaires sur téléphone (sorts et personnages). */
+@media (max-width: 768px) {
+  .spell-create-view,
+  .character-create-view,
+  .character-edit-view {
+    padding: 0.75rem !important;
+  }
+
+  .spell-form-card,
+  .character-form-card {
+    padding: 1rem !important;
+    /* La carte suit la hauteur du formulaire au lieu d'être étirée à celle de l'écran. */
+    align-self: flex-start;
+    height: auto !important;
+  }
+
+  .field,
+  .field--wide {
+    min-width: 0 !important;
+    flex-basis: 100%;
+  }
+
+  .field-input {
+    font-size: 1rem;
+  }
+
+  .spell-search-row {
+    flex-wrap: wrap;
+  }
+}

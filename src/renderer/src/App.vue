@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SidebarNav from './components/Sidebar.vue'
+import { isElectron } from './api'
 
 const minimize = (): void => window.winControls.minimize()
 const maximize = (): void => window.winControls.maximize()
@@ -7,8 +8,8 @@ const close = (): void => window.winControls.close()
 </script>
 
 <template>
-  <div class="app-shell">
-    <header class="titlebar">
+  <div class="app-shell" :class="{ 'app-shell--mobile': !isElectron }">
+    <header v-if="isElectron" class="titlebar">
       <img src="./assets/icon.png" class="titlebar-icon" />
 
       <span class="titlebar-title">Spell Manager</span>
@@ -36,8 +37,25 @@ const close = (): void => window.winControls.close()
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   width: 100vw;
   overflow: hidden;
+}
+
+/* Mobile : contenu en haut, barre d'onglets en bas, marges des zones système. */
+.app-shell--mobile {
+  padding-top: env(safe-area-inset-top);
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .app-root {
+    flex-direction: column;
+  }
+
+  .app-main {
+    order: 1;
+  }
 }
 
 .app-root {

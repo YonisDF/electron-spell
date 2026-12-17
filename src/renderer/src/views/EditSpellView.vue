@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSpellStore } from '../store/SpellStore'
 import type { Spell } from '../../../shared/types/Spell'
@@ -50,6 +50,8 @@ const emptyForm = (): SpellForm => ({
 
 const form = reactive<SpellForm>(emptyForm())
 let originalSpell: Spell | null = null
+const isBase = ref(false)
+const confirmingRemove = ref(false)
 
 const isValid = computed(() => {
   return (
@@ -108,6 +110,12 @@ async function handleSubmit(): Promise<void> {
   router.push({ name: 'Spells' })
 }
 
+async function confirmRemove(): Promise<void> {
+  if (!originalSpell) return
+  await spellStore.remove(originalSpell.id)
+  router.push({ name: 'Spells' })
+}
+
 function cancel(): void {
   router.push({ name: 'Spells' })
 }
@@ -123,6 +131,7 @@ onMounted(async () => {
     return
   }
 
+  isBase.value = originalSpell.isBase
   fillFormFromSpell(originalSpell)
 })
 </script>
@@ -247,7 +256,29 @@ onMounted(async () => {
           </label>
         </div>
 
+        <div v-if="confirmingRemove" class="remove-confirm">
+          <p>
+            {{
+              isBase
+                ? 'Ce sort de base sera masqué des listes. Tu pourras le restaurer depuis « Sorts masqués ».'
+                : 'Ce sort personnalisé sera supprimé définitivement.'
+            }}
+          </p>
+          <div class="remove-confirm-actions">
+            <button type="button" class="btn btn--ghost" @click="confirmingRemove = false">
+              Annuler
+            </button>
+            <button type="button" class="btn btn--danger" @click="confirmRemove">
+              {{ isBase ? 'Masquer' : 'Supprimer' }}
+            </button>
+          </div>
+        </div>
+
         <div class="form-actions">
+          <button type="button" class="btn btn--danger-ghost" @click="confirmingRemove = true">
+            {{ isBase ? 'Masquer ce sort' : 'Supprimer ce sort' }}
+          </button>
+          <span class="form-actions-spacer"></span>
           <button type="button" class="btn btn--ghost" @click="cancel">Annuler</button>
           <button type="submit" class="btn btn--primary" :disabled="!isValid">
             Enregistrer les changements
@@ -257,3 +288,46 @@ onMounted(async () => {
     </section>
   </div>
 </template>
+
+<style scoped>
+.form-actions-spacer {
+  flex: 1;
+}
+
+.btn--danger {
+  background: #a33a2e;
+  color: #fff4ec;
+}
+
+.btn--danger:hover {
+  background: #bf4537;
+}
+
+.btn--danger-ghost {
+  background: transparent;
+  border-color: rgba(214, 96, 80, 0.7);
+  color: #f0b3a8;
+}
+
+.btn--danger-ghost:hover {
+  background: rgba(214, 96, 80, 0.15);
+}
+
+.remove-confirm {
+  border: 1px solid rgba(214, 96, 80, 0.6);
+  background: rgba(60, 20, 14, 0.6);
+  border-radius: 0.7rem;
+  padding: 0.75rem 0.9rem;
+}
+
+.remove-confirm p {
+  margin: 0 0 0.6rem;
+  font-size: 0.9rem;
+}
+
+.remove-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+</style>

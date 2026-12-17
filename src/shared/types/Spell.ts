@@ -15,4 +15,11 @@ export interface Spell {
   classes: Class[]
   concentration: boolean
   ritual: boolean
+  /** Sort fourni avec l'application (spells.seed.json) : il peut être masqué, pas supprimé. */
+  isBase: boolean
+  /** Sort de base masqué par l'utilisateur ; restaurable depuis la liste des sorts. */
+  hidden: boolean
 }
+
+/** Sort tel qu'il est stocké dans spells.seed.json (les drapeaux sont déduits à l'import). */
+export type SeedSpell = Omit<Spell, 'isBase' | 'hidden'>

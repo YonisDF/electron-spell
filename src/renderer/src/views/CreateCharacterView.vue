@@ -32,7 +32,7 @@ const schoolFilter = ref<SpellSchool[]>([])
 
 const allClasses = ALL_CLASSES
 
-const allSpells = computed<Spell[]>(() => spellStore.spells)
+const allSpells = computed<Spell[]>(() => spellStore.visibleSpells)
 
 const levels = computed<number[]>(() => {
   const set = new Set<number>()

@@ -32,7 +32,10 @@ const form = reactive<CharacterForm>({
 
 const searchQuery = ref('')
 
-const allSpells = computed<Spell[]>(() => spellStore.spells)
+// Sorts masqués exclus, sauf ceux que le personnage connaît déjà (pour pouvoir les retirer).
+const allSpells = computed<Spell[]>(() =>
+  spellStore.spells.filter((s) => !s.hidden || form.spellIds.includes(s.id))
+)
 
 const filteredSpells = computed<Spell[]>(() => {
   let list = allSpells.value

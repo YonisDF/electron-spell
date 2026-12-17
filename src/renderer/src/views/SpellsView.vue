@@ -17,7 +17,9 @@ const schoolFilter = ref<SpellSchool[]>([])
 const classFilter = ref<Class[]>([])
 const concentrationFilter = ref(false)
 const ritualFilter = ref(false)
+const showHidden = ref(false)
 const listMode = ref<'cards' | 'rows'>('rows')
+const filtersOpen = ref(false)
 const viewMode = ref<'list' | 'detail'>('list')
 const selectedSpellId = ref<string | null>(null)
 const cardsListRef = ref<HTMLElement | null>(null)
@@ -30,6 +32,7 @@ const resetFilters = (): void => {
   classFilter.value = []
   concentrationFilter.value = false
   ritualFilter.value = false
+  showHidden.value = false
 }
 
 function setViewMode(mode: 'cards' | 'rows'): void {
@@ -56,7 +59,14 @@ function closeSpellDetail(): void {
   })
 }
 
-const spells = computed(() => spellStore.spells)
+// Liste normale : sorts visibles. Case « sorts masqués » : uniquement les sorts de base masqués, pour les restaurer.
+const spells = computed(() =>
+  showHidden.value ? spellStore.spells.filter((s) => s.hidden) : spellStore.visibleSpells
+)
+
+function restore(id: string): void {
+  spellStore.setHidden(id, false)
+}
 const selectedSpell = computed(() =>
   selectedSpellId.value ? spellStore.getById(selectedSpellId.value) : null
 )
@@ -154,9 +164,12 @@ onMounted(() => {
             </button>
           </div>
         </div>
+        <button type="button" class="filters-toggle" @click="filtersOpen = !filtersOpen">
+          {{ filtersOpen ? 'Masquer les filtres' : 'Filtres et recherche' }}
+        </button>
       </div>
 
-      <div class="spells-toolbar-right">
+      <div class="spells-toolbar-right" :class="{ 'spells-toolbar-right--open': filtersOpen }">
         <!-- Level Filter -->
         <label class="field">
           <span class="field-label">Niveaux</span>
@@ -199,6 +212,10 @@ onMounted(() => {
               <input v-model="ritualFilter" type="checkbox" />
               <span>Rituel</span>
             </label>
+            <label class="checkbox checkbox--small">
+              <input v-model="showHidden" type="checkbox" />
+              <span>Sorts masqués ({{ spellStore.hiddenCount }})</span>
+            </label>
           </div>
         </label>
 
@@ -236,7 +253,12 @@ onMounted(() => {
             <div class="spell-meta">
               <span class="badge badge--level">Niv. {{ spell.level }}</span>
               <span class="badge badge--school">{{ spell.school }}</span>
+              <span v-if="!spell.isBase" class="badge badge--custom">Perso</span>
             </div>
+
+            <button v-if="spell.hidden" class="restore-btn" type="button" @click="restore(spell.id)">
+              Restaurer
+            </button>
 
             <button class="edit-btn" type="button" title="Éditer" @click="goEdit(spell.id)">
               <img src="../assets/feather.png" alt="Éditer" class="edit-icon" />
@@ -269,7 +291,7 @@ onMounted(() => {
               <span :class="spell.concentration ? 'prop-yes' : 'prop-no'">
                 {{ spell.concentration ? '✔' : '✘' }}
               </span>
-              <strong style="margin-left: 8rem">Rituel :</strong>
+              <strong class="prop-gap">Rituel :</strong>
               <span :class="spell.ritual ? 'prop-yes' : 'prop-no'">
                 {{ spell.ritual ? '✔' : '✘' }}
               </span>
@@ -289,7 +311,13 @@ onMounted(() => {
 
         <div class="no-results-content">
           <h3 class="no-results-title">Aucun sort trouvé</h3>
-          <p class="no-results-text">Aucun sort ne correspond aux filtres actuels</p>
+          <p class="no-results-text">
+            {{
+              showHidden
+                ? 'Aucun sort masqué'
+                : 'Aucun sort ne correspond aux filtres actuels'
+            }}
+          </p>
         </div>
       </div>
     </section>
@@ -320,7 +348,17 @@ onMounted(() => {
         <span class="spell-row-cell">{{ spell.school }}</span>
         <span class="spell-row-cell">{{ spell.castingTime }}</span>
         <span class="spell-row-cell">{{ spell.range }}</span>
-        <button class="edit-btn" type="button" title="Éditer" @click.stop="goEdit(spell.id)">
+        <button
+          v-if="spell.hidden"
+          class="restore-btn restore-btn--icon"
+          type="button"
+          title="Restaurer"
+          aria-label="Restaurer"
+          @click.stop="restore(spell.id)"
+        >
+          ↺
+        </button>
+        <button v-else class="edit-btn" type="button" title="Éditer" @click.stop="goEdit(spell.id)">
           <img src="../assets/feather.png" alt="Éditer" class="edit-icon" />
         </button>
       </article>
@@ -330,7 +368,13 @@ onMounted(() => {
 
         <div class="no-results-content">
           <h3 class="no-results-title">Aucun sort trouvé</h3>
-          <p class="no-results-text">Aucun sort ne correspond aux filtres actuels</p>
+          <p class="no-results-text">
+            {{
+              showHidden
+                ? 'Aucun sort masqué'
+                : 'Aucun sort ne correspond aux filtres actuels'
+            }}
+          </p>
         </div>
       </div>
     </section>
@@ -348,7 +392,17 @@ onMounted(() => {
             <div class="spell-meta">
               <span class="badge badge--level">Niv. {{ selectedSpell.level }}</span>
               <span class="badge badge--school">{{ selectedSpell.school }}</span>
+              <span v-if="!selectedSpell.isBase" class="badge badge--custom">Perso</span>
             </div>
+
+            <button
+              v-if="selectedSpell.hidden"
+              class="restore-btn"
+              type="button"
+              @click="restore(selectedSpell.id)"
+            >
+              Restaurer
+            </button>
 
             <button class="edit-btn" type="button" title="Éditer" @click="goEdit(selectedSpell.id)">
               <img src="../assets/feather.png" alt="Éditer" class="edit-icon" />
@@ -383,7 +437,7 @@ onMounted(() => {
               <span :class="selectedSpell.concentration ? 'prop-yes' : 'prop-no'">
                 {{ selectedSpell.concentration ? '✔' : '✘' }}
               </span>
-              <strong style="margin-left: 8rem">Rituel :</strong>
+              <strong class="prop-gap">Rituel :</strong>
               <span :class="selectedSpell.ritual ? 'prop-yes' : 'prop-no'">
                 {{ selectedSpell.ritual ? '✔' : '✘' }}
               </span>
@@ -837,5 +891,136 @@ onMounted(() => {
 
 .edit-btn:hover .edit-icon {
   opacity: 1;
+}
+
+.prop-gap {
+  margin-left: 8rem;
+}
+
+.badge--custom {
+  border-color: rgba(120, 180, 140, 0.7);
+  color: #bfe3c8;
+}
+
+.restore-btn {
+  height: 32px;
+  min-width: 40px;
+  padding: 0 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgba(222, 186, 112, 0.8);
+  background: rgba(222, 186, 112, 0.15);
+  color: #f6eddc;
+  font-size: 0.85rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.restore-btn--icon {
+  width: 40px;
+  height: 40px;
+  min-width: 0;
+  padding: 0;
+  font-size: 1.2rem;
+}
+
+.restore-btn:hover {
+  background: rgba(222, 186, 112, 0.3);
+}
+
+.filters-toggle {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .spells-view {
+    padding: 0.75rem;
+    gap: 0.75rem;
+  }
+
+  .spells-toolbar {
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .spells-toolbar-left {
+    width: 100%;
+  }
+
+  .filters-toggle {
+    display: block;
+    margin-top: 0.5rem;
+    height: 36px;
+    border-radius: 999px;
+    border: 1px solid rgba(222, 186, 112, 0.6);
+    background: rgba(222, 186, 112, 0.12);
+    color: #f6eddc;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .spells-toolbar-right {
+    display: none;
+    margin-left: 0;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .spells-toolbar-right--open {
+    display: flex;
+    flex-wrap: nowrap;
+    max-height: 55vh;
+    overflow-y: auto;
+  }
+
+  .field,
+  .field--search {
+    min-width: 0;
+  }
+
+  .field--search {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .field-input {
+    font-size: 1rem;
+  }
+
+  .spells-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .spell-row-header {
+    display: none;
+  }
+
+  .spell-row {
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+  }
+
+  .spell-row-name,
+  .spell-name {
+    overflow-wrap: anywhere;
+  }
+
+  /* Sur téléphone : nom, niveau et bouton d'édition seulement. */
+  .spell-row > .spell-row-cell:nth-child(n + 3) {
+    display: none;
+  }
+
+  .prop-gap {
+    margin-left: 1.5rem;
+  }
+
+  .prop-line {
+    flex-wrap: wrap;
+  }
+
+  .no-results-image {
+    width: 160px;
+    height: 160px;
+  }
 }
 </style>

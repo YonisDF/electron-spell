@@ -6,6 +6,9 @@ declare global {
   interface Window {
     api: RendererApi
   }
+
+  /** Version de package.json, injectée par Vite (voir vite.mobile.config.ts). */
+  const __APP_VERSION__: string
 }
 
 export {}

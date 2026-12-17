@@ -16,6 +16,23 @@ const selectedSpellId = ref<string | null>(null)
 
 const showConfirmDelete = ref(false)
 
+// Mobile : un seul panneau visible à la fois (liste -> sorts du personnage -> détail du sort).
+const mobileSpellOpen = ref(false)
+const mobileStep = computed<'list' | 'spells' | 'detail'>(() => {
+  if (!selectedCharacter.value) return 'list'
+  return mobileSpellOpen.value && selectedSpell.value ? 'detail' : 'spells'
+})
+
+function backToCharacters(): void {
+  selectedId.value = null
+  selectedSpellId.value = null
+  mobileSpellOpen.value = false
+}
+
+function backToSpells(): void {
+  mobileSpellOpen.value = false
+}
+
 const levelFilter = ref<number | ''>('')
 const schoolFilter = ref<SpellSchool | ''>('')
 
@@ -68,6 +85,7 @@ const selectedSpell = computed<Spell | null>(() => {
 
 function selectCharacter(id: string): void {
   selectedId.value = id
+  mobileSpellOpen.value = false
   levelFilter.value = ''
   schoolFilter.value = ''
 
@@ -82,6 +100,7 @@ function selectCharacter(id: string): void {
 
 function selectSpell(id: string): void {
   selectedSpellId.value = id
+  mobileSpellOpen.value = true
 }
 
 function newCharacter(): void {
@@ -123,7 +142,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="characters-view">
+  <div class="characters-view" :class="`characters-view--${mobileStep}`">
     <!-- Left : Characters + Spell list -->
     <aside class="characters-pane">
       <div class="characters-list">
@@ -204,6 +223,9 @@ onMounted(() => {
 
       <template v-else>
         <header class="details-header">
+          <button type="button" class="mobile-back" @click="backToCharacters">
+            ← Personnages
+          </button>
           <div class="details-header-main">
             <h2>{{ selectedCharacter.name }}</h2>
             <span class="char-class">{{ selectedCharacter.class }}</span>
@@ -216,6 +238,10 @@ onMounted(() => {
         </header>
 
         <section class="spell-details">
+          <button type="button" class="mobile-back mobile-back--block" @click="backToSpells">
+            ← Sorts de {{ selectedCharacter.name }}
+          </button>
+
           <div v-if="!selectedSpell" class="no-spell-selected">
             Sélectionne un sort dans la liste à gauche pour voir ses détails.
           </div>
@@ -727,5 +753,78 @@ onMounted(() => {
 
 .btn--danger:hover {
   background: rgba(185, 60, 60, 1);
+}
+
+.mobile-back {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .characters-view {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .characters-pane {
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    order: 2;
+  }
+
+  .character-details {
+    order: 1;
+    flex: 1 1 auto;
+    padding: 0.75rem;
+  }
+
+  .mobile-back {
+    display: inline-flex;
+    align-self: flex-start;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(17, 12, 7, 0.9);
+    color: #f6eddc;
+    border-radius: 999px;
+    padding: 0.4rem 0.9rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .mobile-back--block {
+    margin-bottom: 0.75rem;
+  }
+
+  .details-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+
+  /* Étape 1 : liste des personnages seule. */
+  .characters-view--list .char-spells,
+  .characters-view--list .character-details {
+    display: none;
+  }
+
+  /* Étape 2 : en-tête du personnage + liste de ses sorts. */
+  .characters-view--spells .characters-list,
+  .characters-view--spells .spell-details {
+    display: none;
+  }
+
+  .characters-view--spells .character-details {
+    flex: 0 0 auto;
+    padding-bottom: 0;
+  }
+
+  /* Étape 3 : détail du sort seul. */
+  .characters-view--detail .characters-pane,
+  .characters-view--detail .details-header {
+    display: none;
+  }
+
+  .spell-line {
+    flex-wrap: wrap;
+  }
 }
 </style>
