@@ -62,7 +62,9 @@
     "dev:mobile": "vite --config vite.mobile.config.ts",
     "build:mobile": "npm run typecheck:web && vite build --config vite.mobile.config.ts && cap sync android",
     "android:open": "cap open android",
-    "android:run": "npm run build:mobile && cap run android"
+    "android:assets": "node scripts/generate-android-assets.mjs",
+    "android:run": "npm run build:mobile && cap run android",
+    "android:apk": "npm run build:mobile && cd android && gradlew assembleRelease"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",
@@ -89,6 +91,7 @@
     "eslint": "^9.39.1",
     "eslint-plugin-vue": "^10.6.2",
     "prettier": "^3.7.4",
+    "sharp": "^0.35.6",
     "typescript": "^5.9.3",
     "vite": "^7.2.6",
     "vue": "^3.5.25",
