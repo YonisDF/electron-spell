@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { compareFr } from '../utils/collator'
 import { computed, onMounted, ref } from 'vue'
 import { useCharacterStore } from '../store/CharacterStore'
 import { useSpellStore } from '../store/SpellStore'
@@ -74,7 +75,7 @@ const selectedSpells = computed<Spell[]>(() => {
 
   return list.sort((a, b) => {
     if (a.level !== b.level) return a.level - b.level
-    return a.name.localeCompare(b.name, 'fr')
+    return compareFr(a.name, b.name)
   })
 })
 

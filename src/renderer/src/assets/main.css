@@ -4,11 +4,18 @@ body {
   margin: 0;
   padding: 0;
   overflow: hidden;
-  background-image: url('./scroll.svg');
+  background-image: url('./scroll.webp');
   background-size: cover;
   background-repeat: no-repeat;
   background-position: center;
   user-select: none;
+}
+
+/* Téléphone : fond plus léger (1600 px), 4x moins de mémoire une fois décodé. */
+@media (max-width: 768px) {
+  body {
+    background-image: url('./scroll-mobile.webp');
+  }
 }
 
 code {

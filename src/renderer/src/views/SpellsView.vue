@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { compareFr } from '../utils/collator'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useSpellStore } from '../store/SpellStore'
 import type { SpellSchool } from '../../../shared/types/Spellschool'
@@ -125,7 +126,7 @@ const filteredSpells = computed(() =>
       const haystack = `${spell.name} ${spell.description}`.toLowerCase()
       return haystack.includes(q)
     })
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+    .sort((a, b) => compareFr(a.name, b.name))
 )
 
 function goEdit(id: string): void {
@@ -670,8 +671,6 @@ onMounted(() => {
   padding: 0.6rem 0.7rem;
   border: 1px solid rgba(255, 255, 255, 0.06);
   cursor: pointer;
-  content-visibility: auto;
-  contain-intrinsic-size: 56px 1000px;
 }
 
 .spell-row:hover {
@@ -698,8 +697,6 @@ onMounted(() => {
   flex-direction: column;
   gap: 0.4rem;
   min-width: 0;
-  content-visibility: auto;
-  contain-intrinsic-size: 220px 1000px;
 }
 
 .spell-card--detail {

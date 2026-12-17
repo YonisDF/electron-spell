@@ -1,4 +1,5 @@
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
+import { compareFr } from '../utils/collator'
 import type { DataApi } from '../../../shared/types/DataApi'
 import type { SeedSpell, Spell } from '../../../shared/types/Spell'
 import type { Character } from '../../../shared/types/Character'
@@ -34,7 +35,7 @@ async function writeJson(path: string, value: unknown): Promise<void> {
 }
 
 function sortSpells(spells: Spell[]): Spell[] {
-  return spells.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, 'fr'))
+  return spells.sort((a, b) => a.level - b.level || compareFr(a.name, b.name))
 }
 
 let spells: Spell[] = []
