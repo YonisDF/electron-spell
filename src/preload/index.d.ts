@@ -16,11 +16,6 @@ declare global {
       saveCharacter(character: Character): Promise<void>
       deleteCharacter(id: string): Promise<void>
     }
-    winControls: {
-      minimize: () => void
-      maximize: () => void
-      close: () => void
-    }
   }
 }
 

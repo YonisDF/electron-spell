@@ -1,7 +1,7 @@
 import type { DataApi } from '../../../shared/types/DataApi'
 
 /** Vrai quand le renderer tourne dans Electron (le preload expose window.api). */
-export const isElectron = typeof window !== 'undefined' && 'winControls' in window
+export const isElectron = typeof window !== 'undefined' && 'api' in window
 
 // L'implémentation mobile (et ses ~670 Ko de sorts initiaux) n'est chargée
 // que hors Electron, pour ne pas alourdir le bundle desktop.
