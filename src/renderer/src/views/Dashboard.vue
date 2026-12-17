@@ -28,4 +28,14 @@
   user-select: none;
   pointer-events: none;
 }
+
+/* Écran en portrait : l'image (16:9) est affichée en entier au lieu d'être rognée sur les côtés. */
+@media (max-width: 768px) {
+  .dashboard-image {
+    width: 100%;
+    height: auto;
+    max-height: 80%;
+    object-fit: contain;
+  }
+}
 </style>
